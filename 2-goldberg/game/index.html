@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exhibit #42 — The Grand Hamster Wake-Up Contraption</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="../../vendor/matter.min.js"
+    onerror="var s=document.createElement('script');s.src='../../vendor/matter.min.js';document.head.appendChild(s);"></script>
+  <style>
+    :root {
+      --bg-hall: #1b1714;
+      --cabinet-oak: #2f2319;
+      --cabinet-oak-light: #473526;
+      --brass: #d4a24c;
+      --brass-bright: #f2cf7e;
+      --brass-dark: #875f21;
+      --parchment: #f5eedf;
+      --ink: #241d17;
+      --muted: #b8aa96;
+      --vermilion: #d9412c;
+      --vermilion-dark: #942314;
+      --emerald: #2e9e68;
+      --amber: #f0a830;
+      --font-display: 'Fredoka', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #2b231c 0%, #15110e 100%);
+      color: var(--parchment);
+      font-family: var(--font-display);
+      user-select: none;
+    }
+
+    .exhibit-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding: 8px 12px 10px;
+      gap: 8px;
+    }
+
+    /* Top Brass Museum Plaque & 10 Stage Lamps */
+    .plaque-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 14px;
+      background: linear-gradient(180deg, #36291e 0%, #241b13 100%);
+      border: 2px solid var(--brass-dark);
+      border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.16), 0 4px 14px rgba(0, 0, 0, 0.45);
+      min-height: 48px;
+      flex-shrink: 0;
+    }
+
+    .plaque-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .exhibit-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--brass-bright), var(--brass));
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid #fff2cc;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .plaque-title h1 {
+      font-size: clamp(14px, 1.4vw, 19px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #faeed7;
+    }
+
+    .stage-lamps {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      padding: 2px;
+      flex-shrink: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .stage-lamp {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 11, 8, 0.65);
+      border: 1px solid #59442e;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #9e8c77;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    .stage-lamp .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #463728;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stage-lamp.lit {
+      background: rgba(46, 158, 104, 0.22);
+      border-color: #58d396;
+      color: #e9fff4;
+      transform: translateY(-1px);
+    }
+
+    .stage-lamp.lit .dot {
+      background: #5ef2a8;
+      box-shadow: 0 0 8px #4ce89a;
+    }
+
+    .stage-lamp.active {
+      border-color: var(--amber);
+      color: #fff2d1;
+    }
+
+    .stage-lamp.active .dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .telemetry-readout {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--brass-bright);
+      white-space: nowrap;
+    }
+
+    .telemetry-chip {
+      background: rgba(12, 9, 7, 0.72);
+      border: 1px solid #5b452d;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Cabinet Viewport */
+    .cabinet-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cabinet-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc((100dvh - 134px) * 16 / 9);
+      max-height: calc((100vw - 24px) * 9 / 16);
+      aspect-ratio: 16 / 9;
+      background: #efe6d5;
+      border-radius: 14px;
+      border: 6px solid var(--cabinet-oak);
+      outline: 2px solid var(--brass-dark);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 2px rgba(212, 162, 76, 0.45);
+      overflow: hidden;
+    }
+
+    canvas#machineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Victory Banner Overlay (Non-blocking museum display ribbon) */
+    .victory-ribbon {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: linear-gradient(180deg, #fff8e6 0%, #f7e3b2 100%);
+      color: var(--ink);
+      border: 3px solid var(--brass-dark);
+      border-radius: 12px;
+      padding: 8px 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      z-index: 5;
+    }
+
+    .victory-ribbon.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .victory-ribbon strong {
+      font-size: clamp(14px, 1.5vw, 20px);
+      color: #a92817;
+    }
+
+    .victory-ribbon span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #4b3a28;
+    }
+
+    /* Bottom Control Console */
+    .console-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #32261c 0%, #201811 100%);
+      border: 2px solid var(--brass-dark);
+      border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), 0 4px 14px rgba(0, 0, 0, 0.45);
+      min-height: 58px;
+      flex-shrink: 0;
+    }
+
+    .controls-primary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      font-family: var(--font-display);
+      cursor: pointer;
+      border: none;
+      outline: none;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--brass-bright);
+      outline-offset: 2px;
+    }
+
+    .btn-start {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f26049 0%, #d9412c 55%, #b32917 100%);
+      color: #fffaf2;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 2px solid #ffd5b8;
+      box-shadow:
+        0 4px 0 var(--vermilion-dark),
+        0 8px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-start:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-start:active:not(:disabled),
+    .btn-start.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--vermilion-dark), 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-start:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #ead7b3 0%, #c8a25a 100%);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      border: 1px solid #fff0d0;
+      box-shadow: 0 3px 0 #7b571d, 0 5px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-reset:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-reset:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7b571d, 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .narrator-box {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      background: rgba(12, 9, 7, 0.72);
+      border: 1px solid #59442e;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .narrator-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      background: rgba(212, 162, 76, 0.14);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .narrator-text {
+      font-size: 14px;
+      color: #f4ead8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls-secondary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(16, 12, 9, 0.78);
+      border: 1px solid #6b5237;
+      color: #dfd0b8;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-toggle:hover {
+      border-color: var(--brass);
+      color: #fff6e5;
+    }
+
+    .btn-toggle[aria-pressed="true"] {
+      background: rgba(212, 162, 76, 0.2);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    @media (max-width: 1480px) {
+      .stage-lamp .lamp-name {
+        display: none;
+      }
+      .stage-lamp {
+        padding: 3px 8px;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .exhibit-shell {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .telemetry-readout,
+      .narrator-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="exhibit-shell">
+    <header class="plaque-bar">
+      <div class="plaque-title">
+        <span class="exhibit-badge">EXHIBIT #42</span>
+        <h1>The Grand Hamster Wake-Up Contraption</h1>
+      </div>
+
+      <div class="stage-lamps" id="stageLamps" aria-label="Chain reaction stages"></div>
+
+      <div class="telemetry-readout">
+        <div class="telemetry-chip" id="timerDisplay">00.0s</div>
+        <div class="telemetry-chip" id="wakeupsDisplay">Wake-ups: 0</div>
+      </div>
+    </header>
+
+    <main class="cabinet-stage">
+      <div class="cabinet-frame">
+        <canvas id="machineCanvas" width="1600" height="900"></canvas>
+        <div class="victory-ribbon" id="victoryRibbon" role="status" aria-live="polite">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L14.9 8.1L21.6 9L16.7 13.7L17.9 20.4L12 17.2L6.1 20.4L7.3 13.7L2.4 9L9.1 8.1L12 2Z" fill="#E69D18" stroke="#7A4C07" stroke-width="1.6"/>
+          </svg>
+          <div>
+            <strong>BARNABY IS AWAKE!</strong>
+            <span id="victoryStats">10/10 stages fired</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="console-bar">
+      <div class="controls-primary">
+        <button id="startBtn" class="btn-start" type="button" title="Start Machine (Space)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4 2.5L13.5 8L4 13.5V2.5Z"/>
+          </svg>
+          START
+        </button>
+        <button id="resetBtn" class="btn-reset" type="button" title="Reset Machine (R)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9L2.5 5.7"/>
+            <path d="M2.5 2.5v3.2h3.2"/>
+          </svg>
+          RESET
+        </button>
+      </div>
+
+      <div class="narrator-box">
+        <span class="narrator-label">LIVE LOG</span>
+        <span class="narrator-text" id="narratorText">Press START to open the brass hatch and release the steel bearing.</span>
+      </div>
+
+      <div class="controls-secondary">
+        <button id="xrayBtn" class="btn-toggle" type="button" aria-pressed="false" title="Toggle Physics X-Ray (X)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5"/>
+            <path d="M8 2.5v11M2.5 8h11"/>
+          </svg>
+          X-Ray
+        </button>
+        <button id="soundBtn" class="btn-toggle" type="button" aria-pressed="true" title="Toggle Sound (M)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 6.2h2.8L9 3v10L5.3 9.8H2.5z"/>
+            <path d="M11.6 5.4a3.6 3.6 0 0 1 0 5.2"/>
+          </svg>
+          Sound
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const WORLD_W = 1600;
+    const WORLD_H = 900;
+    const FIXED_DT = 1000 / 120; // 120 Hz fixed deterministic physics step
+
+    const STAGE_DEFS = [
+      { id: 1, name: 'Paddlewheel', desc: 'Stage 1: Trapdoor drops steel bearing through the brass paddlewheel!' },
+      { id: 2, name: 'Dominoes', desc: 'Stage 2: Seven lacquered museum dominoes cascade across the shelf!' },
+      { id: 3, name: 'Bowling Gate', desc: 'Stage 3: Seesaw pops the self-locking gate, freeing the 16-lb bowling ball!' },
+      { id: 4, name: 'Wrecking Ball', desc: 'Stage 4: Bowling ball slams the wrecking pendulum into the billiard tee!' },
+      { id: 5, name: 'Pinball Funnel', desc: 'Stage 5: Billiard ball ricochets off chime bumpers into the brass funnel!' },
+      { id: 6, name: 'Bucket Crane', desc: 'Stage 6: Counterweight bucket tips the balance crane and pours the ball!' },
+      { id: 7, name: 'Catapult', desc: 'Stage 7: Sear latch snaps! Spring catapult launches the giant cheese wheel!' },
+      { id: 8, name: 'Pop Toaster', desc: 'Stage 8: Cheese lands on the chrome toaster lever — KA-CHING! Flying toast!' },
+      { id: 9, name: 'Brass Bell', desc: 'Stage 9: Flying toast flips the mallet, ringing the giant brass school bell!' },
+      { id: 10, name: 'Wake-Up Glove', desc: 'Stage 10: Swinging bell triggers the boxing glove! Barnaby is AWAKE!' }
+    ];
+
+    // DOM refs
+    const canvas = document.getElementById('machineCanvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const xrayBtn = document.getElementById('xrayBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const stageLampsEl = document.getElementById('stageLamps');
+    const narratorEl = document.getElementById('narratorText');
+    const timerEl = document.getElementById('timerDisplay');
+    const wakeupsEl = document.getElementById('wakeupsDisplay');
+    const victoryRibbonEl = document.getElementById('victoryRibbon');
+    const victoryStatsEl = document.getElementById('victoryStats');
+
+    // Build stage lamps DOM (compact numbers so all 10 fit cleanly at every screen width)
+    const lampEls = STAGE_DEFS.map((s) => {
+      const el = document.createElement('div');
+      el.className = 'stage-lamp';
+      el.title = s.desc;
+      el.innerHTML = `<span class="dot"></span><span>${s.id}</span>`;
+      stageLampsEl.appendChild(el);
+      return el;
+    });
+
+    // Procedural Web Audio Synthesizer
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.lastClack = 0;
+      }
+
+      unlock() {
+        if (!this.enabled) return;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      now() {
+        return this.ctx ? this.ctx.currentTime : 0;
+      }
+
+      playTone(freq, dur, type = 'sine', vol = 0.14, slideTo = null) {
+        if (!this.enabled || !this.ctx) return;
+        const t = this.now();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(vol, t + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      playHatch() {
+        this.playTone(220, 0.09, 'triangle', 0.18, 95);
+        this.playTone(620, 0.05, 'square', 0.06, 310);
+      }
+
+      playPaddle() {
+        this.playTone(540, 0.06, 'triangle', 0.09, 420);
+      }
+
+      playDomino(index) {
+        const base = 320 + index * 38;
+        this.playTone(base, 0.07, 'triangle', 0.16, base * 0.65);
+        this.playTone(base * 2.1, 0.03, 'sine', 0.05);
+      }
+
+      playThud() {
+        this.playTone(115, 0.18, 'sine', 0.24, 48);
+      }
+
+      playBumper(idx) {
+        const notes = [523.25, 659.25, 783.99, 880.0];
+        const f = notes[idx % notes.length];
+        this.playTone(f, 0.22, 'sine', 0.16, f * 1.03);
+        this.playTone(f * 2, 0.12, 'triangle', 0.07);
+      }
+
+      playBoing() {
+        this.playTone(170, 0.34, 'sawtooth', 0.11, 520);
+        this.playTone(260, 0.28, 'sine', 0.15, 640);
+      }
+
+      playToaster() {
+        this.playTone(880, 0.12, 'triangle', 0.16, 1320);
+        setTimeout(() => this.playTone(1320, 0.18, 'sine', 0.14), 55);
+      }
+
+      playBell(strength = 1) {
+        if (!this.enabled || !this.ctx) return;
+        const partials = [784, 1175, 1568, 2110, 2640];
+        partials.forEach((freq, i) => {
+          const dur = Math.max(0.28, 1.15 - i * 0.18);
+          const vol = (0.14 / (i + 1)) * Math.min(1.2, strength);
+          this.playTone(freq, dur, 'sine', vol);
+        });
+      }
+
+      playSqueak() {
+        this.playTone(950, 0.09, 'sine', 0.16, 1650);
+        setTimeout(() => this.playTone(1250, 0.13, 'sine', 0.15, 1950), 95);
+      }
+
+      playFanfare() {
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((f, idx) => {
+          setTimeout(() => {
+            this.playTone(f, 0.42, 'triangle', 0.14);
+            this.playTone(f * 1.5, 0.35, 'sine', 0.06);
+          }, idx * 85);
+        });
+      }
+
+      playImpact(speed) {
+        const now = performance.now();
+        if (now - this.lastClack < 45 || speed < 1.5) return;
+        this.lastClack = now;
+        const vol = Math.min(0.11, speed * 0.012);
+        this.playTone(240 + Math.min(400, speed * 25), 0.045, 'triangle', vol, 120);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // Wait for Matter.js script to be ready
+    if (!window.Matter) {
+      narratorEl.textContent = 'Physics engine failed to load from CDN. Check internet connection.';
+      return;
+    }
+
+    const {
+      Engine,
+      World,
+      Bodies,
+      Body,
+      Composite,
+      Constraint,
+      Events,
+      Vector
+    } = Matter;
+
+    // Geometry Helpers
+    function makeRamp(x1, y1, x2, y2, thickness, options = {}) {
+      if (x2 < x1) {
+        [x1, x2] = [x2, x1];
+        [y1, y2] = [y2, y1];
+      }
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      // Downward normal (ny >= 0 since dx >= 0)
+      const nx = -dy / len;
+      const ny = dx / len;
+      const cx = (x1 + x2) * 0.5 + nx * (thickness * 0.5);
+      const cy = (y1 + y2) * 0.5 + ny * (thickness * 0.5);
+      const body = Bodies.rectangle(cx, cy, len, thickness, {
+        isStatic: true,
+        angle,
+        friction: 0.06,
+        restitution: 0.15,
+        ...options
+      });
+      body.renderMeta = body.renderMeta || { kind: 'wood', x1, y1, x2, y2, thickness };
+      return body;
+    }
+
+    // Visual Particles (non-physics cosmetic sparks/dust/zzz only — never drive physics!)
+    const visualEffects = {
+      sparks: [],
+      rings: [],
+      zzz: [],
+      lastZzzTime: 0,
+      confettiActive: false
+    };
+
+    function spawnSparks(x, y, color = '#ffd966', count = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const sp = 1.5 + Math.random() * 3.5;
+        visualEffects.sparks.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          color
+        });
+      }
+    }
+
+    function spawnSoundRing(x, y, color = '#f0a830', maxR = 65) {
+      visualEffects.rings.push({ x, y, r: 16, maxR, life: 1, color });
+    }
+
+    // Machine State
+    const state = {
+      engine: null,
+      running: false,
+      completed: false,
+      elapsedMs: 0,
+      accumulator: 0,
+      lastFrameTime: 0,
+      runCount: 0,
+      successCount: 0,
+      xray: false,
+      stages: new Array(10).fill(false),
+      bellRings: 0,
+      lastBellRingTime: -1,
+      hamsterAwake: false,
+      celebrating: false,
+      confettiSpawned: false,
+      speechText: '',
+      confettiBodies: [],
+      parts: {}
+    };
+
+    function setNarrator(msg) {
+      narratorEl.textContent = msg;
+    }
+
+    function triggerStage(stageNum, customMsg) {
+      const idx = stageNum - 1;
+      if (state.stages[idx]) return;
+      state.stages[idx] = true;
+      lampEls.forEach((el, i) => {
+        el.classList.remove('active');
+        if (state.stages[i]) el.classList.add('lit');
+      });
+      lampEls[idx].classList.add('active');
+      setNarrator(customMsg || STAGE_DEFS[idx].desc);
+    }
+
+    // Build Entire Physical Machine
+    function buildMachine() {
+      if (state.engine) {
+        Events.off(state.engine);
+        World.clear(state.engine.world, false);
+        Engine.clear(state.engine);
+      }
+
+      const engine = Engine.create({
+        positionIterations: 16,
+        velocityIterations: 12,
+        constraintIterations: 4,
+        enableSleeping: false
+      });
+      engine.gravity.x = 0;
+      engine.gravity.y = 1.0;
+      engine.gravity.scale = 0.001;
+
+      const world = engine.world;
+      const parts = {};
+      state.engine = engine;
+      state.parts = parts;
+
+      // Real Hooke's-law tension springs (F = k * extension via Body.applyForce before collision solving)
+      // avoids PBD constraint teleportation past mechanical latches while staying 100% Newton physics!
+      function applyHookeSpring(body, spring) {
+        if (!body || !spring) return;
+        const attach = Vector.add(body.position, Vector.rotate(spring.pointB, body.angle));
+        const delta = Vector.sub(spring.pointA, attach);
+        const dist = Vector.magnitude(delta);
+        if (dist > spring.restLength && dist > 1e-4) {
+          const mag = spring.k * (dist - spring.restLength);
+          Body.applyForce(body, attach, { x: (delta.x / dist) * mag, y: (delta.y / dist) * mag });
+        }
+      }
+      Events.on(engine, 'beforeUpdate', () => {
+        applyHookeSpring(parts.catapult, parts.catSpring);
+        applyHookeSpring(parts.carriage, parts.toasterSpring);
+        applyHookeSpring(parts.boxingGlove, parts.gloveSpring);
+      });
+      state.running = false;
+      state.completed = false;
+      state.elapsedMs = 0;
+      state.accumulator = 0;
+      state.stages.fill(false);
+      state.bellRings = 0;
+      state.lastBellRingTime = -1;
+      state.hamsterAwake = false;
+      state.celebrating = false;
+      state.confettiSpawned = false;
+      state.confettiBodies = [];
+      state.speechText = '';
+      visualEffects.sparks = [];
+      visualEffects.rings = [];
+      visualEffects.zzz = [];
+
+      lampEls.forEach((el) => el.classList.remove('lit', 'active'));
+      victoryRibbonEl.classList.remove('visible');
+      timerEl.textContent = '00.0s';
+      startBtn.disabled = false;
+      setNarrator('Press START to open the brass hatch and release the steel bearing.');
+
+      // Cabinet Boundary Walls (thick so nothing ever leaves the exhibit)
+      const wallOpts = { isStatic: true, friction: 0.2, restitution: 0.3, renderMeta: { kind: 'cabinetWall' } };
+      World.add(world, [
+        Bodies.rectangle(WORLD_W / 2, -25, WORLD_W + 100, 50, wallOpts),
+        Bodies.rectangle(WORLD_W / 2, WORLD_H + 25, WORLD_W + 100, 50, wallOpts),
+        Bodies.rectangle(-25, WORLD_H / 2, 50, WORLD_H + 100, wallOpts),
+        Bodies.rectangle(WORLD_W + 25, WORLD_H / 2, 50, WORLD_H + 100, wallOpts)
+      ]);
+
+      // =========================================================================
+      // STAGE 1: Start Hopper, Trapdoor Hatch, Brass Paddlewheel & Chute
+      // =========================================================================
+      // Hopper side funnels
+      World.add(world, [
+        makeRamp(58, 52, 74, 118, 12, { renderMeta: { kind: 'brass' } }),
+        makeRamp(126, 52, 110, 118, 12, { renderMeta: { kind: 'brass' } }),
+        // Left back wall above hopper
+        Bodies.rectangle(58, 86, 12, 68, { isStatic: true, renderMeta: { kind: 'brass' } })
+      ]);
+
+      // Hinged Trapdoor Gate
+      const trapdoor = Bodies.rectangle(92, 132, 44, 10, {
+        density: 0.002,
+        friction: 0.05,
+        restitution: 0.1,
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const trapdoorHinge = Constraint.create({
+        pointA: { x: 70, y: 132 },
+        bodyB: trapdoor,
+        pointB: { x: -22, y: 0 },
+        stiffness: 1,
+        length: 0
+      });
+      const trapdoorLock = Constraint.create({
+        pointA: { x: 114, y: 132 },
+        bodyB: trapdoor,
+        pointB: { x: 22, y: 0 },
+        stiffness: 1,
+        length: 0
+      });
+      World.add(world, [trapdoor, trapdoorHinge, trapdoorLock]);
+      parts.trapdoor = trapdoor;
+      parts.trapdoorLock = trapdoorLock;
+
+      // Chrome Bearing Ball #1
+      const ball1 = Bodies.circle(92, 95, 15, {
+        density: 0.006,
+        friction: 0.004,
+        frictionAir: 0.0005,
+        restitution: 0.25,
+        label: 'ball1',
+        renderMeta: { kind: 'chromeBall' }
+      });
+      World.add(world, ball1);
+      parts.ball1 = ball1;
+
+      // Ramp 1 into Paddlewheel -> Domino Shelf
+      // Slope from (56, 158) to (412, 242): clears swinging trapdoor cleanly, then strikes upper third of Domino #1!
+      const ramp1Floor = makeRamp(56, 158, 412, 242, 18, {
+        friction: 0.0008,
+        restitution: 0.15,
+        renderMeta: { kind: 'wood' }
+      });
+      const ramp1LeftWall = Bodies.rectangle(48, 134, 16, 62, {
+        isStatic: true,
+        renderMeta: { kind: 'woodBlock' }
+      });
+      // Guardrail over entry so ball stays inside track (clear of trapdoor)
+      const ramp1Roof = makeRamp(132, 114, 206, 136, 12, {
+        friction: 0.005,
+        restitution: 0.1,
+        renderMeta: { kind: 'copper' }
+      });
+      World.add(world, [ramp1Floor, ramp1LeftWall, ramp1Roof]);
+
+      // 4-Blade Brass Paddlewheel at (240, 156) — floor below is at y=199, radius=36 => bottom tip y=192 (7px clearance!)
+      // Ball radius 15 => ball top at 199-30=169 => solid 23px blade engagement!
+      const pwBlade1 = Bodies.rectangle(240, 156, 72, 9, { chamfer: { radius: 3 } });
+      const pwBlade2 = Bodies.rectangle(240, 156, 9, 72, { chamfer: { radius: 3 } });
+      const paddlewheel = Body.create({
+        parts: [pwBlade1, pwBlade2],
+        density: 0.0003,
+        friction: 0.003,
+        frictionAir: 0.003,
+        restitution: 0.15,
+        label: 'paddlewheel',
+        renderMeta: { kind: 'paddlewheel' }
+      });
+      Body.setAngle(paddlewheel, 0.35);
+      const pwPin = Constraint.create({
+        pointA: { x: 240, y: 156 },
+        bodyB: paddlewheel,
+        pointB: { x: 0, y: 0 },
+        stiffness: 1,
+        length: 0
+      });
+      World.add(world, [paddlewheel, pwPin]);
+      parts.paddlewheel = paddlewheel;
+
+      // =========================================================================
+      // STAGE 2: Seven Painted Museum Dominoes (x: 438..648, shelf top y: 274)
+      // =========================================================================
+      // Ramp 1 ends at (412, 242). Ball exits at y=227 and strikes upper third of Domino #1 (top=198, base=274)!
+      // Low domino friction (0.15) lets faces glide cleanly without arch-locking, while 2px heel cleats prevent foot slip.
+      const dominoShelf = makeRamp(384, 274, 657, 274, 22, {
+        friction: 0.4,
+        frictionStatic: 0.6,
+        restitution: 0.02,
+        renderMeta: { kind: 'wood' }
+      });
+      World.add(world, dominoShelf);
+
+      const dominoes = [];
+      const dominoCleats = [];
+      const dominoCount = 7;
+      for (let i = 0; i < dominoCount; i++) {
+        const isLast = i === dominoCount - 1;
+        const w = isLast ? 14 : 11;
+        const h = isLast ? 86 : 76;
+        const dx = 438 + i * 35;
+        const dy = 274 - h / 2;
+        const dom = Bodies.rectangle(dx, dy, w, h, {
+          density: isLast ? 0.0095 : 0.0045,
+          friction: 0.15,
+          frictionStatic: 0.18,
+          frictionAir: 0.001,
+          restitution: 0.15,
+          chamfer: { radius: 1.5 },
+          label: `domino_${i + 1}`,
+          renderMeta: {
+            kind: 'domino',
+            index: i + 1,
+            w,
+            h,
+            color: i % 2 === 0 ? '#d94d38' : '#26619c'
+          }
+        });
+        dominoes.push(dom);
+        dominoCleats.push(Bodies.circle(dx - w / 2 - 2.5, 272.5, 2, {
+          isStatic: true,
+          renderMeta: { kind: 'brassPeg' }
+        }));
+      }
+      World.add(world, [...dominoes, ...dominoCleats]);
+      parts.dominoes = dominoes;
+
+      // =========================================================================
+      // STAGE 3: Seesaw Lever + Drop-Catch Swing Gate + Giant Bowling Ball
+      // =========================================================================
+      // Domino 7 (x=652, h=82) falls off shelf edge (682) onto Seesaw Left Pan (x: 695..760)
+      // Seesaw fulcrum at (800, 342)
+      const seesawBeam = Bodies.rectangle(800, 342, 220, 14, { density: 0.003, chamfer: { radius: 3 } });
+      const seesawCup = Bodies.rectangle(698, 330, 14, 22, { density: 0.0018, chamfer: { radius: 2 } });
+      // Right counterbalance weight ensures right side stays down at rest until Domino 7 drops
+      const seesawRightWeight = Bodies.rectangle(896, 348, 22, 16, { density: 0.0032, chamfer: { radius: 3 } });
+      const seesaw = Body.create({
+        parts: [seesawBeam, seesawCup, seesawRightWeight],
+        friction: 0.4,
+        restitution: 0.05,
+        frictionAir: 0.008,
+        label: 'seesaw',
+        renderMeta: { kind: 'seesaw' }
+      });
+      // Compute pivot offset BEFORE rotating around (800, 342) so pivot error is 0.000px!
+      const seesawPin = Constraint.create({
+        pointA: { x: 800, y: 342 },
+        bodyB: seesaw,
+        pointB: { x: 800 - seesaw.position.x, y: 342 - seesaw.position.y },
+        stiffness: 0.65,
+        length: 0
+      });
+      // POSITIVE angle (+0.14 rad) tilts LEFT UP, RIGHT DOWN onto seesawStop!
+      Body.rotate(seesaw, 0.14, { x: 800, y: 342 });
+      const seesawStop = Bodies.circle(888, 378, 8, {
+        isStatic: true,
+        restitution: 0.05,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      // Backstop wall right of Domino 7 drop path so Domino 7 always lands squarely on left pan
+      const dominoGuideWall = Bodies.rectangle(764, 286, 12, 68, {
+        isStatic: true,
+        renderMeta: { kind: 'brass' }
+      });
+      World.add(world, [seesaw, seesawPin, seesawStop, dominoGuideWall]);
+      parts.seesaw = seesaw;
+
+      // Bowling Ball Ramp: slopes down-right from (856, 197) to (1045, 268), leaving 70px clear opening into copper drop tube (1049..1115)!
+      // Copper drop tube stays completely clear left of the Toast Chimney (1130..1208)!
+      const gateGroup = Body.nextGroup(true);
+      const bowlingRamp = makeRamp(856, 197, 1045, 268, 18, {
+        friction: 0.002,
+        restitution: 0.1,
+        collisionFilter: { group: gateGroup },
+        renderMeta: { kind: 'copper' }
+      });
+      const bowlingBackstop = Bodies.rectangle(852, 168, 12, 56, {
+        isStatic: true,
+        renderMeta: { kind: 'brass' }
+      });
+      World.add(world, [bowlingRamp, bowlingBackstop]);
+
+      // Bowling Ball (r=26) resting cleanly on bowlingRamp at (892, 182.8) kissing the swinging brass door at x=924
+      const bowlingBall = Bodies.circle(892, 182.8, 26, {
+        density: 0.015,
+        friction: 0.002,
+        frictionAir: 0.0004,
+        restitution: 0.25,
+        label: 'bowlingBall',
+        renderMeta: { kind: 'bowlingBall' }
+      });
+      World.add(world, bowlingBall);
+      parts.bowlingBall = bowlingBall;
+
+      // Hinged Swing-Out Brass Door at x=924 (pivoted at TOP (924, 138)), shares gateGroup with ramp only
+      const swingDoor = Bodies.rectangle(924, 200.75, 12, 125.5, {
+        density: 0.0018,
+        friction: 0.005,
+        restitution: 0.08,
+        chamfer: { radius: 1 },
+        collisionFilter: { group: gateGroup },
+        label: 'swingDoor',
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const swingDoorPin = Constraint.create({
+        pointA: { x: 924, y: 138 },
+        bodyB: swingDoor,
+        pointB: { x: 0, y: -62.75 },
+        stiffness: 0.65,
+        length: 0
+      });
+      World.add(world, [swingDoor, swingDoorPin]);
+      parts.swingDoor = swingDoor;
+
+      // Drop-Catch Trigger Lever pivoted at (904, 260) completely below bowlingRamp underside!
+      // Stepped arm routes BELOW swingDoor (y=268..278 vs door bottom 263.5) up to catchLip (937, 265),
+      // so 5.5px solid overlap locks at t=0, dy~0 at pivot prevents wedging, and foot (876, 326) gives 28px lift arm!
+      const catchTail = Bodies.rectangle(897, 290, 14, 72, { density: 0.002, angle: 0.16, chamfer: { radius: 3 } });
+      const catchTailFoot = Bodies.rectangle(876, 326, 36, 14, { density: 0.0018, chamfer: { radius: 3 } });
+      const catchArmDown = Bodies.rectangle(904, 267, 12, 20, { density: 0.002, chamfer: { radius: 2 } });
+      const catchArmR = Bodies.rectangle(922, 273, 38, 10, { density: 0.002, chamfer: { radius: 2 } });
+      const catchLip = Bodies.rectangle(937, 265, 12, 14, { density: 0.002, chamfer: { radius: 1 } });
+      const catchLever = Body.create({
+        parts: [catchTail, catchTailFoot, catchArmDown, catchArmR, catchLip],
+        friction: 0.005,
+        frictionStatic: 0.005,
+        frictionAir: 0.008,
+        restitution: 0.05,
+        label: 'gateLever',
+        renderMeta: { kind: 'brassGate' }
+      });
+      const catchPin = Constraint.create({
+        pointA: { x: 904, y: 260 },
+        bodyB: catchLever,
+        pointB: { x: 904 - catchLever.position.x, y: 260 - catchLever.position.y },
+        stiffness: 0.55,
+        length: 0
+      });
+      // Stop peg right of catchTail prevents CCW over-rotation while staying well clear of seesaw!
+      const catchRestPeg = Bodies.circle(909, 292, 6, {
+        isStatic: true,
+        restitution: 0.05,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      World.add(world, [catchLever, catchPin, catchRestPeg]);
+      parts.gateLever = catchLever;
+
+      // Copper Vertical Drop Funnel at end of Bowling Ramp (x: 1049..1115, 66px wide for 52px ball)
+      // Right wall extends up to y=210 to catch high-speed bowlingBall without vaulting over!
+      World.add(world, [
+        Bodies.rectangle(1122, 342, 14, 264, { isStatic: true, friction: 0.01, renderMeta: { kind: 'copperWall' } }),
+        Bodies.rectangle(1042, 376, 14, 100, { isStatic: true, friction: 0.01, renderMeta: { kind: 'copperWall' } })
+      ]);
+
+      // =========================================================================
+      // STAGE 4: Wrecking Pendulum & Red Billiard Ball Tee
+      // =========================================================================
+      // Bowling ball exits copper pipe onto right-to-left ramp (1122, 474) -> (978, 520)
+      const stage4Ramp = makeRamp(978, 520, 1122, 474, 18, {
+        friction: 0.002,
+        restitution: 0.1,
+        renderMeta: { kind: 'wood' }
+      });
+      // Catch pocket below ramp end so bowling ball rests harmlessly at (952, 578)
+      const bowlingPocketFloor = makeRamp(905, 608, 1005, 608, 16, { renderMeta: { kind: 'wood' } });
+      const bowlingPocketLeft = Bodies.rectangle(902, 574, 14, 72, { isStatic: true, renderMeta: { kind: 'woodBlock' } });
+      const bowlingPocketRight = Bodies.rectangle(1002, 578, 14, 64, { isStatic: true, renderMeta: { kind: 'woodBlock' } });
+      World.add(world, [stage4Ramp, bowlingPocketFloor, bowlingPocketLeft, bowlingPocketRight]);
+
+      // Heavy Brass Wrecking Pendulum: pivot at (946, 365), rod length 145 => rests at (946, 510)
+      const pendulum = Bodies.circle(946, 510, 22, {
+        density: 0.008,
+        friction: 0.005,
+        frictionAir: 0.0005,
+        restitution: 0.92,
+        label: 'pendulum',
+        renderMeta: { kind: 'brassPendulum', anchorX: 946, anchorY: 365 }
+      });
+      const pendulumRod = Constraint.create({
+        pointA: { x: 946, y: 365 },
+        bodyB: pendulum,
+        pointB: { x: 0, y: 0 },
+        stiffness: 1,
+        length: 145
+      });
+      World.add(world, [pendulum, pendulumRod]);
+      parts.pendulum = pendulum;
+
+      // Red Billiard Ball rests on level tee pocket (840..863, y=496) so pendulum swings cleanly clear of shelf!
+      // Then rolls down-left (840, 496) -> (616, 516) straight into Stage 5!
+      const billiardLevelTee = makeRamp(840, 496, 863, 496, 16, {
+        friction: 0.25,
+        restitution: 0.1,
+        renderMeta: { kind: 'wood' }
+      });
+      const billiardTeeRamp = makeRamp(616, 516, 840, 496, 16, {
+        friction: 0.003,
+        restitution: 0.15,
+        renderMeta: { kind: 'wood' }
+      });
+      // Tiny 3.5px stop peg on the LEFT (downhill side) keeps billiard ball still until pendulum whacks it over!
+      const teeStop = Bodies.circle(847, 494, 3.5, {
+        isStatic: true,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      // Overhead guide bar above billiard ramp
+      const billiardRoof = makeRamp(615, 435, 865, 422, 12, {
+        friction: 0.01,
+        restitution: 0.2,
+        renderMeta: { kind: 'copper' }
+      });
+      World.add(world, [billiardLevelTee, billiardTeeRamp, teeStop, billiardRoof]);
+
+      const billiardBall = Bodies.circle(861, 480, 16, {
+        density: 0.0055,
+        friction: 0.004,
+        frictionAir: 0.0006,
+        restitution: 0.72,
+        label: 'billiardBall',
+        renderMeta: { kind: 'billiardBall' }
+      });
+      World.add(world, billiardBall);
+      parts.billiardBall = billiardBall;
+
+      // =========================================================================
+      // STAGE 5: Pinball Bumper Arena & Brass Collector Funnel (x: 325..615)
+      // =========================================================================
+      const pinballRoof = makeRamp(320, 448, 616, 435, 14, { restitution: 0.4, renderMeta: { kind: 'copper' } });
+      const pinballLeftWall = Bodies.rectangle(322, 505, 16, 120, { isStatic: true, restitution: 0.5, renderMeta: { kind: 'woodBlock' } });
+      // Wide V-funnel directing any bounce into spout centered at x=375, y=598 (48px opening for 32px ball!)
+      const funnelLeft = makeRamp(320, 558, 351, 598, 16, { friction: 0.005, restitution: 0.1, renderMeta: { kind: 'brass' } });
+      const funnelRight = makeRamp(399, 598, 612, 530, 16, { friction: 0.005, restitution: 0.1, renderMeta: { kind: 'brass' } });
+      // Spout drop lip under funnel right edge so ball drops straight down
+      const spoutLeft = Bodies.rectangle(346, 612, 10, 28, { isStatic: true, renderMeta: { kind: 'brass' } });
+      const spoutRight = Bodies.rectangle(404, 612, 10, 28, { isStatic: true, renderMeta: { kind: 'brass' } });
+      World.add(world, [pinballRoof, pinballLeftWall, funnelLeft, funnelRight, spoutLeft, spoutRight]);
+
+      // One-way entry flap at (602, 452) cleanly below pinballRoof so billiard ball enters but can't bounce back
+      const oneWayFlap = Bodies.rectangle(602, 472, 8, 40, {
+        density: 0.001,
+        friction: 0.01,
+        restitution: 0.1,
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const flapPin = Constraint.create({
+        pointA: { x: 602, y: 452 },
+        bodyB: oneWayFlap,
+        pointB: { x: 0, y: -20 },
+        stiffness: 1,
+        length: 0
+      });
+      const flapStop = Bodies.circle(614, 478, 5, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+      World.add(world, [oneWayFlap, flapPin, flapStop]);
+
+      // 3 Bouncy Chime Bumpers spaced >=43px apart and above funnelRight so billiard ball never wedges!
+      const bumperCoords = [
+        { x: 532, y: 484, r: 16, color: '#e04f3a' },
+        { x: 386, y: 504, r: 16, color: '#2b6cb0' },
+        { x: 462, y: 514, r: 16, color: '#e59a24' }
+      ];
+      bumperCoords.forEach((b, idx) => {
+        const bumper = Bodies.circle(b.x, b.y, b.r, {
+          isStatic: true,
+          restitution: 1.05,
+          friction: 0,
+          label: `bumper_${idx}`,
+          renderMeta: { kind: 'bumper', color: b.color, r: b.r, flash: 0, idx }
+        });
+        World.add(world, bumper);
+      });
+
+      // =========================================================================
+      // STAGE 6: Counterweight Balance Crane & Bucket Dump (x: 110..425, y: 615..785)
+      // =========================================================================
+      // Crane beam pivoted at (252, 674). Right cup centered at x=375 directly under spout (375, 612)!
+      const craneGroup = Body.nextGroup(true);
+      const craneBeam = Bodies.rectangle(254, 674, 260, 14, { chamfer: { radius: 3 } });
+      const craneCounterweight = Bodies.rectangle(136, 660, 36, 34, { chamfer: { radius: 4 } });
+      // Cup parts centered at x=375, y=674
+      const cupBottom = Bodies.rectangle(375, 696, 74, 12, { chamfer: { radius: 2 } });
+      const cupLeft = Bodies.rectangle(340, 672, 12, 48, { chamfer: { radius: 3 } });
+      // Right lip low & steeply flared outward so tipping clockwise pours ball cleanly right onto Stage 7
+      const cupRight = Bodies.rectangle(412, 694, 12, 16, { angle: 0.92, chamfer: { radius: 3 } });
+
+      const crane = Body.create({
+        parts: [craneBeam, craneCounterweight, cupBottom, cupLeft, cupRight],
+        density: 0.0022,
+        friction: 0.04,
+        frictionAir: 0.012,
+        restitution: 0.05,
+        collisionFilter: { group: craneGroup },
+        label: 'crane',
+        renderMeta: { kind: 'crane' }
+      });
+      const cranePivotX = 252;
+      const cranePivotY = 674;
+      const cranePin = Constraint.create({
+        pointA: { x: cranePivotX, y: cranePivotY },
+        bodyB: crane,
+        pointB: { x: cranePivotX - crane.position.x, y: cranePivotY - crane.position.y },
+        stiffness: 0.65,
+        length: 0
+      });
+      const cwAnchor = Bodies.circle(136, 660, 18, {
+        density: 0.0020,
+        friction: 0.2,
+        collisionFilter: { group: craneGroup },
+        renderMeta: { kind: 'counterweight' }
+      });
+      const cwWeld1 = Constraint.create({
+        bodyA: crane,
+        pointA: { x: 136 - crane.position.x, y: 660 - crane.position.y },
+        bodyB: cwAnchor,
+        pointB: { x: 0, y: 0 },
+        stiffness: 1,
+        length: 0
+      });
+      // Rest stops for crane beam: left rest peg (holds beam before ball) & right tilt stop (0.53 rad pour angle)
+      const craneLeftStop = Bodies.circle(168, 702, 9, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+      const craneRightStop = Bodies.circle(310, 724, 9, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+
+      World.add(world, [crane, cranePin, cwAnchor, cwWeld1, craneLeftStop, craneRightStop]);
+      parts.crane = crane;
+
+      // =========================================================================
+      // STAGE 7: Spring-Loaded Catapult & Golden Cheese Launch (x: 368..960, y: 720..825)
+      // =========================================================================
+      // Stage 7 approach ramp extends left to x=342 so every crane dump lands squarely and rolls onto latchPaddle (494, 828)!
+      const stage7LeftCatch = Bodies.rectangle(336, 798, 14, 34, { isStatic: true, renderMeta: { kind: 'woodBlock' } });
+      const stage7Ramp = makeRamp(342, 788, 468, 804, 12, {
+        friction: 0.001,
+        restitution: 0.1,
+        renderMeta: { kind: 'wood' }
+      });
+      World.add(world, [stage7LeftCatch, stage7Ramp]);
+
+      // Catapult Arm pivoted at (718, 804), extending left to latch tip at (576, 804)
+      const catGroup = Body.nextGroup(true);
+      const catBeam = Bodies.rectangle(646, 804, 160, 12, { density: 0.003, chamfer: { radius: 1 } });
+      const catSpoonBack = Bodies.rectangle(612, 790, 10, 26, { density: 0.003, angle: -0.25, chamfer: { radius: 2 } });
+      const catSpoonFront = Bodies.rectangle(668, 795, 10, 16, { density: 0.003, angle: 0.35, chamfer: { radius: 2 } });
+      const catapult = Body.create({
+        parts: [catBeam, catSpoonBack, catSpoonFront],
+        friction: 0.08,
+        frictionAir: 0.004,
+        restitution: 0.1,
+        collisionFilter: { group: catGroup },
+        label: 'catapult',
+        renderMeta: { kind: 'catapult' }
+      });
+      const catPivotX = 718;
+      const catPivotY = 804;
+      const catPin = Constraint.create({
+        pointA: { x: catPivotX, y: catPivotY },
+        bodyB: catapult,
+        pointB: { x: catPivotX - catapult.position.x, y: catPivotY - catapult.position.y },
+        stiffness: 0.6,
+        length: 0
+      });
+      // Real Tension Spring pulling catapult arm clockwise/upward via Hooke's law (F = k * stretch)
+      const catSpring = {
+        pointA: { x: 742, y: 690 },
+        pointB: { x: 656 - catapult.position.x, y: 804 - catapult.position.y },
+        k: 0.00125,
+        restLength: 50
+      };
+      // Large r=20 brass bumper drum at (624, 695) stops catapult cleanly at ~0.68 rad (39 deg arc under bowlingPocket into Megaphone!)
+      const catStopPeg = Bodies.circle(624, 695, 20, {
+        isStatic: true,
+        restitution: 0.05,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      // Floor support under spoon so arm stays level before launch (clear right of counterweight bob at x=594..618)
+      const catFloorSupport = Bodies.rectangle(660, 824, 62, 22, {
+        isStatic: true,
+        renderMeta: { kind: 'woodBlock' }
+      });
+      World.add(world, [catapult, catPin, catStopPeg, catFloorSupport]);
+      parts.catapult = catapult;
+      parts.catSpring = catSpring;
+
+      // Self-locking Catapult Sear Latch (mirrors Stage 8 toasterLatch & Stage 10 gloveLatch!):
+      //   - latchPin at (580, 846): latchHook (561, 792) sits at dx=-19..-10 LEFT of pivot so catBeam push + counterweight lock CW onto latchRestPeg (606, 867.5)!
+      //   - Ball dropping onto latchPaddle (494, 828, dx=-86) snaps catLatch CCW off catBeam cleanly!
+      const catLatchGroup = Body.nextGroup(true);
+      const latchHook = Bodies.rectangle(561, 792, 18, 12, { chamfer: { radius: 1 } });
+      const latchStem = Bodies.rectangle(554, 822, 10, 50, { chamfer: { radius: 2 } });
+      const latchBaseBar = Bodies.rectangle(584, 848, 66, 12, { chamfer: { radius: 2 } });
+      const latchArmL = Bodies.rectangle(528, 838, 44, 10, { angle: 0.36, chamfer: { radius: 2 } });
+      const latchPaddle = Bodies.rectangle(494, 828, 48, 12, { chamfer: { radius: 2 } });
+      const latchCounterBob = Bodies.circle(606, 849, 12, { density: 0.013 });
+      const catLatch = Body.create({
+        parts: [latchHook, latchStem, latchBaseBar, latchArmL, latchPaddle, latchCounterBob],
+        density: 0.0015,
+        friction: 0.005,
+        frictionStatic: 0.005,
+        restitution: 0.05,
+        collisionFilter: { group: catLatchGroup },
+        label: 'catLatch',
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const latchPin = Constraint.create({
+        pointA: { x: 580, y: 846 },
+        bodyB: catLatch,
+        pointB: { x: 580 - catLatch.position.x, y: 846 - catLatch.position.y },
+        stiffness: 0.90,
+        length: 0
+      });
+      const latchRestPeg = Bodies.circle(606, 867.5, 5.5, {
+        isStatic: true,
+        restitution: 0.02,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      World.add(world, [catLatch, latchPin, latchRestPeg]);
+      parts.triggerProp = catLatch;
+      parts.latchBar = catLatch;
+
+      // Golden Cheese Wheel sitting cradled against Catapult Spoon Back at (633, 780)
+      const cheeseWheel = Bodies.circle(633, 780, 17, {
+        density: 0.0028,
+        friction: 0.35,
+        frictionAir: 0.0005,
+        restitution: 0.35,
+        label: 'cheeseWheel',
+        renderMeta: { kind: 'cheese' }
+      });
+      World.add(world, cheeseWheel);
+      parts.cheeseWheel = cheeseWheel;
+
+      // =========================================================================
+      // STAGE 8: Megaphone Funnel & Giant Chrome Pop-Up Toaster (x: 940..1235)
+      // =========================================================================
+      const megaLeft = makeRamp(965, 686, 1020, 708, 14, { friction: 0.01, restitution: 0.12, renderMeta: { kind: 'brass' } });
+      const megaRight = makeRamp(1070, 708, 1134, 600, 14, { friction: 0.01, restitution: 0.12, renderMeta: { kind: 'brass' } });
+      const megaBackboard = Bodies.rectangle(1120, 520, 12, 164, {
+        isStatic: true,
+        friction: 0.02,
+        restitution: 0.2,
+        renderMeta: { kind: 'brass' }
+      });
+      World.add(world, [megaLeft, megaRight, megaBackboard]);
+
+      // Toaster Housing (tWallUpper kept above y=698; toasterRightWall at 1205 -> inner x=1199 limits horizontal play to 1px!)
+      const tWallUpper = Bodies.rectangle(1135, 688, 10, 20, { isStatic: true, friction: 0.005, renderMeta: { kind: 'chrome' } });
+      const tWallLower = Bodies.rectangle(1135, 804, 10, 24, { isStatic: true, friction: 0.005, renderMeta: { kind: 'chrome' } });
+      const toasterRightWall = Bodies.rectangle(1205, 756, 12, 134, { isStatic: true, friction: 0.005, renderMeta: { kind: 'chrome' } });
+      const toasterFloor = Bodies.rectangle(1176, 818, 76, 12, { isStatic: true, friction: 0.005, renderMeta: { kind: 'chrome' } });
+      const carriageStopL = Bodies.rectangle(1139, 698, 12, 12, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+      const carriageStopR = Bodies.rectangle(1197, 698, 12, 12, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+      World.add(world, [tWallUpper, tWallLower, toasterRightWall, toasterFloor, carriageStopL, carriageStopR]);
+
+      // Toaster Carriage Piston (density 0.0022 on sub-parts + square top/bottom corner + 1px wall rail prevents tunneling/slip!)
+      const carriageDeck = Bodies.rectangle(1169, 775, 58, 14, { density: 0.0022, chamfer: { radius: 2 } });
+      const carriageLug = Bodies.rectangle(1127, 775.6, 40, 14, { density: 0.0022 });
+      const carriage = Body.create({
+        parts: [carriageDeck, carriageLug],
+        inertia: Infinity,
+        friction: 0.4,
+        restitution: 0.05,
+        label: 'toasterCarriage',
+        renderMeta: { kind: 'chrome' }
+      });
+      // Real Hooke's-law tension spring pulling toaster carriage straight UP (Work/M=3.81 launches toast past mallet while keeping latch easy to trip!)
+      const toasterSpring = {
+        pointA: { x: 1169, y: 320 },
+        pointB: { x: 1169 - carriage.position.x, y: 775 - carriage.position.y },
+        k: 0.00068,
+        restLength: 48
+      };
+      World.add(world, carriage);
+      parts.carriage = carriage;
+      parts.toasterSpring = toasterSpring;
+
+      // Self-locking Toaster Sear Latch pivoted at (1120, 816):
+      //   - tlHook (1108, 760.5, x:1100..1116) overlaps carriageLug (1107..1147) by 9px at dx=-8.5 LEFT of tlPin (1120) -> locks CW onto tlTopStop (1139, 868)!
+      //   - Gently sloped tlPaddle (angle: -0.12) directs dropped cheese outward for strong leverage and guaranteed CCW snap!
+      const tlGroup = Body.nextGroup(true);
+      const tlPaddle = Bodies.rectangle(1034, 754, 74, 12, { density: 0.0018, angle: -0.12, chamfer: { radius: 3 } });
+      const tlArm = Bodies.rectangle(1069, 772, 66, 12, { density: 0.0018, angle: 0.59, chamfer: { radius: 3 } });
+      const tlStrut = Bodies.rectangle(1096, 790, 12, 54, { density: 0.0018, chamfer: { radius: 3 } });
+      const tlBridge = Bodies.rectangle(1108, 816, 30, 12, { density: 0.0018, chamfer: { radius: 2 } });
+      const tlHook = Bodies.rectangle(1108, 760.5, 16, 16, { density: 0.0018 });
+      const tlCounterVert = Bodies.rectangle(1120, 834, 12, 36, { density: 0.0018, chamfer: { radius: 2 } });
+      const tlCounterArmR = Bodies.rectangle(1136, 852, 36, 12, { density: 0.0018, chamfer: { radius: 2 } });
+      const tlCounterBob = Bodies.circle(1152, 854, 13, { density: 0.0115 });
+      const toasterLatch = Body.create({
+        parts: [tlPaddle, tlArm, tlStrut, tlBridge, tlHook, tlCounterVert, tlCounterArmR, tlCounterBob],
+        friction: 0.004,
+        frictionStatic: 0.004,
+        restitution: 0.02,
+        collisionFilter: { group: tlGroup },
+        label: 'toasterLatch',
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const tlPin = Constraint.create({
+        pointA: { x: 1120, y: 816 },
+        bodyB: toasterLatch,
+        pointB: { x: 1120 - toasterLatch.position.x, y: 816 - toasterLatch.position.y },
+        stiffness: 0.95,
+        length: 0
+      });
+      const tlTopStop = Bodies.circle(1139, 868, 4.5, { isStatic: true, restitution: 0.0, renderMeta: { kind: 'brassPeg' } });
+      World.add(world, [toasterLatch, tlPin, tlTopStop]);
+      parts.toasterLatch = toasterLatch;
+
+      // Chimney guides above toaster (x=1130 and x=1208, y: 500..675)
+      World.add(world, [
+        Bodies.rectangle(1130, 588, 10, 175, { isStatic: true, friction: 0.005, renderMeta: { kind: 'glassGuide' } }),
+        Bodies.rectangle(1208, 588, 10, 175, { isStatic: true, friction: 0.005, renderMeta: { kind: 'glassGuide' } })
+      ]);
+
+      // Golden Buttered Toast sitting dead-center inside Toaster & Chimney (x = 1169)
+      const toast = Bodies.rectangle(1169, 740, 44, 50, {
+        density: 0.0006,
+        friction: 0.4,
+        frictionAir: 0.001,
+        restitution: 0.25,
+        chamfer: { radius: 8 },
+        label: 'toast',
+        renderMeta: { kind: 'toast' }
+      });
+      World.add(world, toast);
+      parts.toast = toast;
+
+      // =========================================================================
+      // STAGE 9: Bell Mallet L-Lever & Giant Hollow Hanging Brass Bell
+      // =========================================================================
+      // Mallet lever pivoted at (1235, 472).
+      // Mallet arm tilted safely LEFT (-0.45 rad) so BOTH trigger arm AND mallet head (1198, 405) sit LEFT of pivot!
+      // Gravity holds it resting stably on malletRestStop (1192, 486) until Toast knocks (1169, 472) UP!
+      const malletArmH = Bodies.rectangle(1198, 472, 78, 12, { density: 0.0018, chamfer: { radius: 3 } });
+      const malletArmV = Bodies.rectangle(1216, 440, 12, 78, { density: 0.0018, angle: -0.45, chamfer: { radius: 3 } });
+      const malletHead = Bodies.circle(1198, 405, 16, { density: 0.0045 });
+      const malletLever = Body.create({
+        parts: [malletArmH, malletArmV, malletHead],
+        friction: 0.05,
+        frictionAir: 0.004,
+        restitution: 0.05,
+        label: 'malletLever',
+        renderMeta: { kind: 'mallet' }
+      });
+      const malletPin = Constraint.create({
+        pointA: { x: 1235, y: 472 },
+        bodyB: malletLever,
+        pointB: { x: 1235 - malletLever.position.x, y: 472 - malletLever.position.y },
+        stiffness: 0.55,
+        length: 0
+      });
+      const malletRestStop = Bodies.circle(1192, 486, 7, { isStatic: true, restitution: 0.05, renderMeta: { kind: 'brassPeg' } });
+      World.add(world, [malletLever, malletPin, malletRestStop]);
+      parts.malletLever = malletLever;
+
+      // Giant Hollow Brass School Bell suspended from (1316, 366) so m*r^2/I stays strictly stable (<1.5)!
+      const bellCrown = Bodies.rectangle(1316, 392, 54, 14, { density: 0.0038, chamfer: { radius: 5 } });
+      const bellLeftSkirt = Bodies.rectangle(1293, 414, 14, 40, { density: 0.0038, angle: 0.16, chamfer: { radius: 4 } });
+      const bellRightSkirt = Bodies.rectangle(1339, 414, 14, 40, { density: 0.0038, angle: -0.16, chamfer: { radius: 4 } });
+      const brassBell = Body.create({
+        parts: [bellCrown, bellLeftSkirt, bellRightSkirt],
+        friction: 0.05,
+        frictionAir: 0.008,
+        restitution: 0.72,
+        label: 'brassBell',
+        renderMeta: { kind: 'brassBell', anchorX: 1316, anchorY: 366 }
+      });
+      const bellPin = Constraint.create({
+        pointA: { x: 1316, y: 366 },
+        bodyB: brassBell,
+        pointB: { x: 1316 - brassBell.position.x, y: 366 - brassBell.position.y },
+        stiffness: 0.45,
+        length: 0
+      });
+      const clapper = Bodies.circle(1316, 428, 8, {
+        density: 0.0025,
+        friction: 0.02,
+        frictionAir: 0.006,
+        restitution: 0.85,
+        label: 'bellClapper',
+        renderMeta: { kind: 'clapper', anchorX: 1316, anchorY: 396 }
+      });
+      const clapperBellHinge = Constraint.create({
+        bodyA: brassBell,
+        pointA: { x: 1316 - brassBell.position.x, y: 396 - brassBell.position.y },
+        bodyB: clapper,
+        pointB: { x: 0, y: 0 },
+        stiffness: 0.45,
+        length: 32
+      });
+      World.add(world, [brassBell, bellPin, clapper, clapperBellHinge]);
+      parts.brassBell = brassBell;
+      parts.clapper = clapper;
+
+      // =========================================================================
+      // STAGE 10: Boxing-Glove Bed Launcher & Barnaby's Hamster Penthouse!
+      // =========================================================================
+      const penthouseCeiling = makeRamp(1270, 72, 1575, 72, 14, { restitution: 0.35, renderMeta: { kind: 'brass' } });
+      const penthouseLeftWall = Bodies.rectangle(1278, 175, 12, 200, { isStatic: true, restitution: 0.3, renderMeta: { kind: 'glassGuide' } });
+      const penthouseRightWall = Bodies.rectangle(1568, 195, 14, 240, { isStatic: true, restitution: 0.3, renderMeta: { kind: 'woodBlock' } });
+      World.add(world, [penthouseCeiling, penthouseLeftWall, penthouseRightWall]);
+
+      const bedGroup = Body.nextGroup(true);
+      const bedDeck = Bodies.rectangle(1450, 294, 192, 16, { chamfer: { radius: 4 } });
+      const bedHeadboard = Bodies.rectangle(1540, 270, 14, 48, { chamfer: { radius: 4 } });
+      const bedFootboard = Bodies.rectangle(1360, 278, 12, 32, { chamfer: { radius: 4 } });
+      const hamsterBed = Body.create({
+        parts: [bedDeck, bedHeadboard, bedFootboard],
+        density: 0.0022,
+        friction: 0.55,
+        frictionAir: 0.02,
+        restitution: 0.3,
+        collisionFilter: { group: bedGroup },
+        label: 'hamsterBed',
+        renderMeta: { kind: 'hamsterBed' }
+      });
+      const bedPin = Constraint.create({
+        pointA: { x: 1546, y: 294 },
+        bodyB: hamsterBed,
+        pointB: { x: 1546 - hamsterBed.position.x, y: 294 - hamsterBed.position.y },
+        stiffness: 0.65,
+        length: 0
+      });
+      const bedSpring = Constraint.create({
+        pointA: { x: 1385, y: 332 },
+        bodyB: hamsterBed,
+        pointB: { x: 1385 - hamsterBed.position.x, y: 294 - hamsterBed.position.y },
+        stiffness: 0.08,
+        damping: 0.08,
+        length: 38
+      });
+      World.add(world, [hamsterBed, bedPin, bedSpring]);
+      parts.hamsterBed = hamsterBed;
+      parts.bedSpring = bedSpring;
+
+      const hamster = Bodies.rectangle(1446, 263, 46, 42, {
+        density: 0.002,
+        friction: 0.65,
+        frictionAir: 0.006,
+        restitution: 0.42,
+        chamfer: { radius: 16 },
+        label: 'hamster',
+        renderMeta: { kind: 'hamster' }
+      });
+      const pillow = Bodies.rectangle(1498, 274, 34, 16, {
+        density: 0.001,
+        friction: 0.6,
+        restitution: 0.35,
+        chamfer: { radius: 7 },
+        label: 'pillow',
+        renderMeta: { kind: 'pillow' }
+      });
+      const alarmClock = Bodies.circle(1388, 271, 14, {
+        density: 0.0022,
+        friction: 0.5,
+        restitution: 0.45,
+        label: 'alarmClock',
+        renderMeta: { kind: 'alarmClock' }
+      });
+      World.add(world, [hamster, pillow, alarmClock]);
+      parts.hamster = hamster;
+      parts.pillow = pillow;
+      parts.alarmClock = alarmClock;
+
+      // Giant Red Spring-Loaded Boxing Glove underneath Bed (pivoted at (1540, 404)):
+      // gloveHead centered at (1456, 404, r=20 -> left edge 1436) stays 8px clear right of gloveLatchBar (1360..1428)!
+      const gloveGroup = Body.nextGroup(true);
+      const gloveArm = Bodies.rectangle(1476, 404, 136, 14, { density: 0.003, chamfer: { radius: 1 } });
+      const gloveHead = Bodies.circle(1456, 404, 20, { density: 0.006 });
+      const boxingGlove = Body.create({
+        parts: [gloveArm, gloveHead],
+        friction: 0.08,
+        frictionAir: 0.004,
+        restitution: 0.65,
+        collisionFilter: { group: gloveGroup },
+        label: 'boxingGlove',
+        renderMeta: { kind: 'boxingGlove' }
+      });
+      const glovePin = Constraint.create({
+        pointA: { x: 1540, y: 404 },
+        bodyB: boxingGlove,
+        pointB: { x: 1540 - boxingGlove.position.x, y: 404 - boxingGlove.position.y },
+        stiffness: 0.55,
+        length: 0
+      });
+      const gloveSpring = {
+        pointA: { x: 1455, y: 245 },
+        pointB: { x: 1460 - boxingGlove.position.x, y: 404 - boxingGlove.position.y },
+        k: 0.00038,
+        restLength: 55
+      };
+      const gloveTopStop = Bodies.circle(1522, 332, 8, { isStatic: true, renderMeta: { kind: 'brassPeg' } });
+      World.add(world, [boxingGlove, glovePin, gloveTopStop]);
+      parts.boxingGlove = boxingGlove;
+      parts.gloveSpring = gloveSpring;
+
+      // Self-locking Boxing Glove Sear Latch (mirrors Stage 8 toasterLatch!):
+      //   - glHook (1407, 391) overlaps gloveArm (1408..1414) left of gloveLatchPin (1420, 416) -> locks CW against gloveLatchStop (1407, 378)!
+      //   - brassBell swinging right hits glBellPaddle (1368, 430, y=418..442) BELOW pivot (416) -> snaps CCW left off gloveArm!
+      const glGroup = Body.nextGroup(true);
+      const glHook = Bodies.rectangle(1405.5, 391, 13, 12, { chamfer: { radius: 2 } });
+      const glVert = Bodies.rectangle(1401, 412, 10, 44, { chamfer: { radius: 2 } });
+      const glPivotTab = Bodies.rectangle(1420, 422, 12, 20, { chamfer: { radius: 2 } });
+      const glBridge = Bodies.rectangle(1414, 429, 34, 10, { chamfer: { radius: 2 } });
+      const glArmL = Bodies.rectangle(1385, 429, 34, 10, { chamfer: { radius: 2 } });
+      const glBellPaddle = Bodies.rectangle(1365, 425, 14, 34, { chamfer: { radius: 3 } });
+      const glCounterBob = Bodies.circle(1432, 429, 7, { density: 0.004 });
+      const gloveLatch = Body.create({
+        parts: [glHook, glVert, glPivotTab, glBridge, glArmL, glBellPaddle, glCounterBob],
+        density: 0.002,
+        friction: 0.01,
+        frictionStatic: 0.01,
+        restitution: 0.05,
+        collisionFilter: { group: glGroup },
+        label: 'gloveLatch',
+        renderMeta: { kind: 'brassDoor' }
+      });
+      const gloveLatchPin = Constraint.create({
+        pointA: { x: 1420, y: 416 },
+        bodyB: gloveLatch,
+        pointB: { x: 1420 - gloveLatch.position.x, y: 416 - gloveLatch.position.y },
+        stiffness: 0.85,
+        length: 0
+      });
+      const gloveLatchStop = Bodies.circle(1405.5, 378, 6, {
+        isStatic: true,
+        restitution: 0.05,
+        renderMeta: { kind: 'brassPeg' }
+      });
+      World.add(world, [gloveLatch, gloveLatchPin, gloveLatchStop]);
+      parts.bellTriggerProp = gloveLatch;
+      parts.bellTriggerPin = gloveLatchPin;
+      parts.gloveLatchBar = gloveLatch;
+
+      // =========================================================================
+      // COLLISION & REAL-PHYSICS STAGE TRACKING EVENTS
+      // =========================================================================
+      Events.on(engine, 'collisionStart', (event) => {
+        for (const pair of event.pairs) {
+          const a = pair.bodyA.parent || pair.bodyA;
+          const b = pair.bodyB.parent || pair.bodyB;
+          const la = a.label || '';
+          const lb = b.label || '';
+
+          const relVel = Vector.magnitude(Vector.sub(a.velocity, b.velocity));
+
+          // Bumper musical chimes (Stage 5)
+          const bumperBody = la.startsWith('bumper_') ? a : lb.startsWith('bumper_') ? b : null;
+          if (bumperBody && (la === 'billiardBall' || lb === 'billiardBall')) {
+            bumperBody.renderMeta.flash = 1.0;
+            sound.playBumper(bumperBody.renderMeta.idx);
+            spawnSparks(bumperBody.position.x, bumperBody.position.y, '#ffe066', 10);
+            spawnSoundRing(bumperBody.position.x, bumperBody.position.y, bumperBody.renderMeta.color, 52);
+          }
+
+          // Domino clacks (Stage 2)
+          const domBody = la.startsWith('domino_') ? a : lb.startsWith('domino_') ? b : null;
+          if (domBody && relVel > 1.2) {
+            const idx = parseInt(domBody.label.split('_')[1], 10);
+            if (!domBody._clacked) {
+              domBody._clacked = true;
+              sound.playDomino(idx);
+              spawnSparks(domBody.position.x, domBody.position.y - 20, '#ffd478', 4);
+            }
+          }
+
+          // Bowling ball heavy impact
+          if ((la === 'bowlingBall' && lb === 'pendulum') || (lb === 'bowlingBall' && la === 'pendulum')) {
+            triggerStage(4);
+            sound.playThud();
+            spawnSparks(pendulum.position.x, pendulum.position.y, '#ffcb57', 12);
+          }
+
+          // Bell ringing! Real collisions between mallet/clapper and brassBell!
+          const hitBell =
+            (la === 'brassBell' && (lb === 'malletLever' || lb === 'bellClapper')) ||
+            (lb === 'brassBell' && (la === 'malletLever' || la === 'bellClapper'));
+          if (hitBell && relVel > 0.9) {
+            const tNow = state.elapsedMs;
+            if (tNow - state.lastBellRingTime > 90) {
+              state.lastBellRingTime = tNow;
+              state.bellRings++;
+              triggerStage(9);
+              sound.playBell(Math.min(1.2, relVel / 4));
+              spawnSoundRing(brassBell.position.x, brassBell.position.y, '#f5b82e', 85);
+              spawnSparks(brassBell.position.x, brassBell.position.y + 10, '#ffe885', 8);
+            }
+          }
+
+          // Boxing glove hitting bed -> Wake Barnaby!
+          if ((la === 'boxingGlove' && lb === 'hamsterBed') || (lb === 'boxingGlove' && la === 'hamsterBed')) {
+            if (!state.hamsterAwake) {
+              wakeUpHamster();
+            }
+          }
+
+          // Subtle general mechanical impact foley
+          if (relVel > 2.4 && !hitBell && !bumperBody && !domBody) {
+            sound.playImpact(relVel);
+          }
+        }
+      });
+    }
+
+    function spawnPhysicalConfetti() {
+      if (state.confettiSpawned) return;
+      state.confettiSpawned = true;
+      const world = state.engine.world;
+      const colors = ['#e64833', '#2e77c9', '#f2b724', '#33a86b', '#d9538f', '#f57e25'];
+      const nozzles = [
+        { x: 260, y: 40, vxMin: -3, vxMax: 4 },
+        { x: 780, y: 40, vxMin: -5, vxMax: 5 },
+        { x: 1380, y: 55, vxMin: -6, vxMax: 3 }
+      ];
+      for (let i = 0; i < 48; i++) {
+        const nz = nozzles[i % nozzles.length];
+        const isCircle = i % 4 === 0;
+        const color = colors[i % colors.length];
+        const body = isCircle
+          ? Bodies.circle(nz.x + (Math.random() - 0.5) * 40, nz.y + Math.random() * 15, 6, {
+              density: 0.0005,
+              frictionAir: 0.028,
+              restitution: 0.6,
+              collisionFilter: { category: 0x0004, mask: 0x0001 },
+              renderMeta: { kind: 'confetti', color, shape: 'circle', r: 6 }
+            })
+          : Bodies.rectangle(nz.x + (Math.random() - 0.5) * 40, nz.y + Math.random() * 15, 14, 7, {
+              density: 0.0005,
+              frictionAir: 0.032,
+              restitution: 0.5,
+              angle: Math.random() * Math.PI,
+              collisionFilter: { category: 0x0004, mask: 0x0001 },
+              renderMeta: { kind: 'confetti', color, shape: 'rect', w: 14, h: 7 }
+            });
+        Body.setVelocity(body, {
+          x: nz.vxMin + Math.random() * (nz.vxMax - nz.vxMin),
+          y: -1 - Math.random() * 3
+        });
+        Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.25);
+        World.add(world, body);
+        state.confettiBodies.push(body);
+      }
+    }
+
+    function wakeUpHamster() {
+      if (state.hamsterAwake) return;
+      state.hamsterAwake = true;
+      state.celebrating = true;
+      state.completed = true;
+      state.running = false;
+      state.successCount++;
+      state.speechText = "SQUEAK!! I'M AWAKE!!";
+      triggerStage(10);
+      sound.playBoing();
+      setTimeout(() => sound.playSqueak(), 120);
+      setTimeout(() => sound.playFanfare(), 260);
+      spawnSparks(state.parts.hamster.position.x, state.parts.hamster.position.y, '#ffdd55', 18);
+      spawnSoundRing(state.parts.hamster.position.x, state.parts.hamster.position.y, '#ff6844', 95);
+      spawnPhysicalConfetti();
+
+      wakeupsEl.textContent = `Wake-ups: ${state.successCount}`;
+      const secs = (state.elapsedMs / 1000).toFixed(1);
+      victoryStatsEl.textContent = `10/10 stages in ${secs}s • Bell rang ${Math.max(1, state.bellRings)}x`;
+      victoryRibbonEl.classList.add('visible');
+    }
+
+    // Check continuous position/motion stage transitions (read-only observers of physical state!)
+    function evaluateStageObservers() {
+      const p = state.parts;
+      if (!state.running && !state.completed) return;
+
+      // Stage 1: ball1 passed into paddlewheel zone
+      if (!state.stages[0] && p.ball1.position.x > 160) {
+        triggerStage(1);
+      }
+      // Stage 1 sound when paddlewheel spins noticeably
+      if (Math.abs(p.paddlewheel.angularVelocity) > 0.05 && !p.paddlewheel._chimed) {
+        p.paddlewheel._chimed = true;
+        sound.playPaddle();
+      }
+
+      // Stage 2: ball1 or domino 1 tipped
+      if (!state.stages[1] && (p.ball1.position.x > 385 || Math.abs(p.dominoes[0].angle) > 0.15)) {
+        triggerStage(2);
+      }
+
+      // Stage 3: seesaw tipped CCW (from +0.15 toward < 0.02) or bowling ball moving
+      if (!state.stages[2] && (p.seesaw.angle < 0.02 || p.bowlingBall.position.x > 955)) {
+        triggerStage(3);
+      }
+
+      // Stage 4: pendulum swinging left or billiard ball rolling left
+      if (!state.stages[3] && (p.pendulum.position.x < 910 || p.billiardBall.position.x < 820)) {
+        triggerStage(4);
+      }
+
+      // Stage 5: billiard ball entered pinball arena
+      if (!state.stages[4] && p.billiardBall.position.x < 605) {
+        triggerStage(5);
+      }
+
+      // Stage 6: billiard ball dropped into crane bucket & crane tilted clockwise
+      if (!state.stages[5] && (p.billiardBall.position.y > 620 && p.crane.angle > 0.08)) {
+        triggerStage(6);
+      }
+
+      // Stage 7: catapult fired (catapult rotated > 0.25 rad or cheese launched)
+      if (!state.stages[6] && (p.catapult.angle > 0.25 || p.cheeseWheel.position.y < 740)) {
+        if (!p.catapult._boinged) {
+          p.catapult._boinged = true;
+          sound.playBoing();
+          spawnSparks(615, 775, '#ffd452', 12);
+        }
+        triggerStage(7);
+      }
+
+      // Stage 8: toaster fired (carriage rose above y=745 or toast launched above y=680)
+      if (!state.stages[7] && (p.carriage.position.y < 740 || p.toast.position.y < 670)) {
+        if (!p.carriage._popped) {
+          p.carriage._popped = true;
+          sound.playToaster();
+          spawnSparks(1169, 685, '#fff099', 14);
+        }
+        triggerStage(8);
+      }
+
+      // Stage 9: toast hit mallet or bell swung noticeably
+      if (!state.stages[8] && (p.malletLever.angle > 0.25 || Math.abs(p.brassBell.angle) > 0.14)) {
+        triggerStage(9);
+      }
+
+      // Stage 10 backup observer: if hamster actually displaced upward/launched off bed
+      if (!state.stages[9] && (p.hamster.position.y < 238 || p.boxingGlove.angle > 0.35)) {
+        wakeUpHamster();
+      }
+    }
+
+    // Start & Reset Actions
+    function startMachine() {
+      if (state.running || state.completed) return;
+      sound.unlock();
+      state.running = true;
+      state.runCount++;
+      startBtn.disabled = true;
+
+      // Remove the trapdoor holding pin constraint — gravity drops the ball!
+      if (state.parts.trapdoorLock) {
+        World.remove(state.engine.world, state.parts.trapdoorLock);
+        state.parts.trapdoorLock = null;
+        sound.playHatch();
+        spawnSparks(118, 124, '#ffd966', 6);
+        triggerStage(1);
+      }
+    }
+
+    function resetMachine() {
+      buildMachine();
+    }
+
+    // UI Controls
+    startBtn.addEventListener('click', startMachine);
+    resetBtn.addEventListener('click', resetMachine);
+
+    xrayBtn.addEventListener('click', () => {
+      state.xray = !state.xray;
+      xrayBtn.setAttribute('aria-pressed', String(state.xray));
+    });
+
+    soundBtn.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+      if (sound.enabled) sound.unlock();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!state.running && !state.completed) startMachine();
+      } else if (e.key === 'r' || e.key === 'R') {
+        resetMachine();
+      } else if (e.key === 'x' || e.key === 'X') {
+        xrayBtn.click();
+      } else if (e.key === 'm' || e.key === 'M') {
+        soundBtn.click();
+      }
+    });
+
+    // =========================================================================
+    // CUSTOM MUSEUM-GRADE CANVAS RENDERING
+    // =========================================================================
+    function drawPegboardBackground() {
+      // Warm parchment museum backdrop
+      const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      grad.addColorStop(0, '#f6efe2');
+      grad.addColorStop(1, '#eae0cb');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Subtle architectural blueprint grid + pegboard holes
+      ctx.strokeStyle = 'rgba(130, 108, 82, 0.09)';
+      ctx.lineWidth = 1;
+      for (let x = 40; x < WORLD_W; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, WORLD_H);
+        ctx.stroke();
+      }
+      for (let y = 40; y < WORLD_H; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WORLD_W, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = 'rgba(110, 88, 64, 0.14)';
+      for (let x = 40; x < WORLD_W; x += 80) {
+        for (let y = 40; y < WORLD_H; y += 80) {
+          ctx.beginPath();
+          ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Painted museum zone stencils & directional arrows (subtle craft details)
+      drawZoneLabel(85, 42, '01 START HOPPER');
+      drawZoneLabel(525, 165, '02 DOMINO STAIR');
+      drawZoneLabel(980, 148, '03 BOWLING GATE');
+      drawZoneLabel(920, 342, '04 PENDULUM');
+      drawZoneLabel(455, 412, '05 PINBALL FUNNEL');
+      drawZoneLabel(215, 535, '06 BALANCE CRANE');
+      drawZoneLabel(690, 665, '07 CHEESE CATAPULT');
+      drawZoneLabel(1045, 565, '08 POP TOASTER');
+      drawZoneLabel(1285, 326, '09 SCHOOL BELL');
+      drawZoneLabel(1425, 52, '10 HAMSTER LOFT');
+
+      // Decorative Toaster Shell Backdrop (behind toast chimney/carriage)
+      drawToasterShell();
+      // Decorative Hamster Penthouse Canopy Backdrop
+      drawPenthouseBackdrop();
+    }
+
+    function drawZoneLabel(x, y, text) {
+      ctx.save();
+      ctx.font = '600 11px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(115, 89, 60, 0.58)';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawToasterShell() {
+      ctx.save();
+      // Retro chrome toaster casing behind the mechanical rails
+      const tx = 1114;
+      const ty = 682;
+      const tw = 110;
+      const th = 148;
+      const tg = ctx.createLinearGradient(tx, ty, tx + tw, ty);
+      tg.addColorStop(0, '#cfd6dc');
+      tg.addColorStop(0.28, '#f5f8fa');
+      tg.addColorStop(0.7, '#adb8c2');
+      tg.addColorStop(1, '#84909b');
+      ctx.fillStyle = tg;
+      ctx.strokeStyle = '#4e5861';
+      ctx.lineWidth = 3;
+      roundRect(ctx, tx, ty, tw, th, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner dark slot
+      ctx.fillStyle = '#2b2420';
+      roundRect(ctx, 1134, 686, 70, 132, 6);
+      ctx.fill();
+
+      // Glowing heating coils inside toaster
+      ctx.strokeStyle = 'rgba(255, 110, 30, 0.45)';
+      ctx.lineWidth = 2;
+      for (let y = 708; y <= 795; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(1140, y);
+        ctx.lineTo(1198, y);
+        ctx.stroke();
+      }
+
+      // Toaster dial badge
+      ctx.fillStyle = '#d9412c';
+      ctx.beginPath();
+      ctx.arc(1169, 804, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#332b24';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPenthouseBackdrop() {
+      ctx.save();
+      // Cozy pastel wallpaper panel behind Hamster Loft
+      ctx.fillStyle = 'rgba(245, 224, 184, 0.55)';
+      ctx.strokeStyle = '#c49b57';
+      ctx.lineWidth = 2;
+      roundRect(ctx, 1284, 78, 278, 266, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Framed little moon & cheese poster on hamster's wall
+      ctx.fillStyle = '#2d3b54';
+      roundRect(ctx, 1312, 110, 56, 44, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#a87c35';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe078';
+      ctx.beginPath();
+      ctx.arc(1336, 132, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Decorative brass awning scallops under ceiling
+      ctx.fillStyle = '#d94d38';
+      for (let x = 1286; x < 1554; x += 27) {
+        ctx.beginPath();
+        ctx.arc(x + 13.5, 84, 13.5, 0, Math.PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawBodyVertices(body, fill, stroke, lineWidth = 2) {
+      const partList = body.parts.length > 1 ? body.parts.slice(1) : [body];
+      for (const part of partList) {
+        ctx.beginPath();
+        const verts = part.vertices;
+        ctx.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) {
+          ctx.lineTo(verts[i].x, verts[i].y);
+        }
+        ctx.closePath();
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawSpringCoil(x1, y1, x2, y2, coils = 8, width = 10, color = '#59656f') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      for (let i = 1; i < coils; i++) {
+        const t = i / coils;
+        const side = i % 2 === 0 ? 1 : -1;
+        ctx.lineTo(x1 + dx * t + nx * width * side, y1 + dy * t + ny * width * side);
+      }
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPivotPin(x, y, r = 6) {
+      ctx.save();
+      ctx.fillStyle = '#e8bf68';
+      ctx.strokeStyle = '#47300d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff3d1';
+      ctx.beginPath();
+      ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderWorld() {
+      drawPegboardBackground();
+
+      const world = state.engine.world;
+      const bodies = Composite.allBodies(world);
+
+      // Draw visual springs behind moving bodies
+      const p = state.parts;
+      if (p.catSpring) {
+        const ptB = Vector.add(p.catapult.position, Vector.rotate(p.catSpring.pointB, p.catapult.angle));
+        drawSpringCoil(p.catSpring.pointA.x, p.catSpring.pointA.y, ptB.x, ptB.y, 10, 9, '#4c5b69');
+      }
+      if (p.toasterSpring) {
+        const ptB = Vector.add(p.carriage.position, Vector.rotate(p.toasterSpring.pointB, p.carriage.angle));
+        drawSpringCoil(1169, 816, ptB.x, ptB.y, 7, 10, '#c86028');
+      }
+      if (p.bedSpring) {
+        const ptB = Vector.add(p.hamsterBed.position, Vector.rotate(p.bedSpring.pointB, p.hamsterBed.angle));
+        drawSpringCoil(p.bedSpring.pointA.x, p.bedSpring.pointA.y, ptB.x, ptB.y, 5, 11, '#8c6928');
+      }
+      if (p.gloveSpring) {
+        const ptB = Vector.add(p.boxingGlove.position, Vector.rotate(p.gloveSpring.pointB, p.boxingGlove.angle));
+        drawSpringCoil(p.gloveSpring.pointA.x, p.gloveSpring.pointA.y, ptB.x, ptB.y, 9, 10, '#3e4e5c');
+      }
+
+      // Draw pendulum & bell anchor rods
+      drawRod(946, 365, p.pendulum.position.x, p.pendulum.position.y, '#6d4c1c', 4);
+      const bellAnchor = Vector.add(p.brassBell.position, Vector.rotate({ x: 1316 - p.brassBell.position.x, y: 392 - p.brassBell.position.y }, p.brassBell.angle));
+      drawRod(1316, 366, bellAnchor.x, bellAnchor.y, '#6d4c1c', 4);
+
+      // Draw all bodies with custom museum art
+      for (const body of bodies) {
+        const m = body.renderMeta || {};
+        if (m.kind === 'cabinetWall' || m.kind === 'hidden') continue;
+
+        switch (m.kind) {
+          case 'wood':
+          case 'woodBlock': {
+            drawBodyVertices(body, '#8c5a2b', '#4b2d12', 2);
+            break;
+          }
+          case 'copper':
+          case 'copperWall': {
+            drawBodyVertices(body, '#c96f43', '#6b3216', 2);
+            break;
+          }
+          case 'brass':
+          case 'brassDoor':
+          case 'brassGate': {
+            drawBodyVertices(body, '#dda94b', '#6b4a12', 2);
+            break;
+          }
+          case 'brassPeg': {
+            ctx.save();
+            ctx.fillStyle = '#c89232';
+            ctx.strokeStyle = '#4e350b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(body.position.x, body.position.y, body.circleRadius || 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'chrome': {
+            drawBodyVertices(body, '#b7c2cb', '#4d5863', 2);
+            break;
+          }
+          case 'glassGuide': {
+            drawBodyVertices(body, 'rgba(175, 218, 232, 0.45)', '#5c8496', 1.5);
+            break;
+          }
+          case 'redBlock': {
+            drawBodyVertices(body, '#d9412c', '#6e190d', 2);
+            break;
+          }
+          case 'chromeBall': {
+            const { x, y } = body.position;
+            const r = 15;
+            ctx.save();
+            const g = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, r);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.45, '#b6c2cc');
+            g.addColorStop(1, '#485460');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#2d3640';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'paddlewheel': {
+            drawBodyVertices(body, '#d9a441', '#63430e', 2);
+            drawPivotPin(240, 156, 7);
+            break;
+          }
+          case 'domino': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = m.color;
+            ctx.strokeStyle = '#2d1c14';
+            ctx.lineWidth = 2;
+            roundRect(ctx, -m.w / 2, -m.h / 2, m.w, m.h, 3);
+            ctx.fill();
+            ctx.stroke();
+            // Ivory pips
+            ctx.fillStyle = '#fff6e4';
+            ctx.beginPath();
+            ctx.arc(0, -m.h * 0.25, 2.5, 0, Math.PI * 2);
+            ctx.arc(0, m.h * 0.25, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            break;
+          }
+          case 'seesaw': {
+            drawBodyVertices(body, '#3b73a8', '#1a3854', 2);
+            drawPivotPin(800, 342, 7);
+            break;
+          }
+          case 'bowlingBall': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            const r = 26;
+            const g = ctx.createRadialGradient(-7, -8, 3, 0, 0, r);
+            g.addColorStop(0, '#6a4aa8');
+            g.addColorStop(0.7, '#3b246b');
+            g.addColorStop(1, '#201040');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#180a30';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Cream polka dots + finger holes
+            ctx.fillStyle = '#f9e6b3';
+            [[-10, -8], [10, -6], [0, 12], [-12, 8]].forEach(([px, py]) => {
+              ctx.beginPath();
+              ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.fillStyle = '#140826';
+            [[4, -12], [11, -10], [8, -4]].forEach(([hx, hy]) => {
+              ctx.beginPath();
+              ctx.arc(hx, hy, 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+            break;
+          }
+          case 'brassPendulum': {
+            const { x, y } = body.position;
+            const r = 22;
+            ctx.save();
+            const g = ctx.createRadialGradient(x - 6, y - 6, 3, x, y, r);
+            g.addColorStop(0, '#fff0b3');
+            g.addColorStop(0.5, '#d6a03e');
+            g.addColorStop(1, '#7a5210');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#472d04';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            drawPivotPin(946, 365, 6);
+            break;
+          }
+          case 'billiardBall': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            const r = 16;
+            const g = ctx.createRadialGradient(-4, -5, 2, 0, 0, r);
+            g.addColorStop(0, '#ff7b63');
+            g.addColorStop(0.6, '#d9311e');
+            g.addColorStop(1, '#7a1409');
+            ctx.fillStyle = g;
+            ctx.strokeStyle = '#470a04';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // White stripe & number circle
+            ctx.fillStyle = '#fff9ed';
+            ctx.beginPath();
+            ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#241d17';
+            ctx.font = '700 9px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('3', 0, 0.5);
+            ctx.restore();
+            break;
+          }
+          case 'bumper': {
+            const { x, y } = body.position;
+            m.flash = Math.max(0, (m.flash || 0) - 0.06);
+            const scale = 1 + m.flash * 0.14;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = m.flash > 0.2 ? '#fff4b8' : m.color;
+            ctx.strokeStyle = '#2c1e16';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff7e0';
+            ctx.beginPath();
+            ctx.arc(0, 0, m.r * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            break;
+          }
+          case 'crane': {
+            drawBodyVertices(body, '#2f6a9e', '#173857', 2);
+            drawPivotPin(252, 674, 7);
+            break;
+          }
+          case 'counterweight': {
+            drawBodyVertices(body, '#c89232', '#52380b', 2);
+            break;
+          }
+          case 'catapult': {
+            drawBodyVertices(body, '#9a5b28', '#4a290d', 2);
+            drawPivotPin(718, 804, 7);
+            break;
+          }
+          case 'cheese': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = '#f8c832';
+            ctx.strokeStyle = '#9c6c0b';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 17, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#d99816';
+            [[-5, -5, 3.2], [6, -3, 2.5], [1, 7, 3.6], [-7, 5, 2.1]].forEach(([hx, hy, hr]) => {
+              ctx.beginPath();
+              ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+            break;
+          }
+          case 'toast': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            // Crust
+            ctx.fillStyle = '#a86324';
+            ctx.strokeStyle = '#5c3109';
+            ctx.lineWidth = 2;
+            roundRect(ctx, -23, -26, 46, 52, 8);
+            ctx.fill();
+            ctx.stroke();
+            // Golden toasted crumb
+            ctx.fillStyle = '#f2c472';
+            roundRect(ctx, -18, -21, 36, 42, 5);
+            ctx.fill();
+            // Melting butter pat
+            ctx.fillStyle = '#ffe959';
+            ctx.strokeStyle = '#d1a317';
+            ctx.lineWidth = 1.4;
+            roundRect(ctx, -8, -8, 16, 16, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'mallet': {
+            drawBodyVertices(body, '#c97b36', '#5e330d', 2);
+            drawPivotPin(1235, 472, 6);
+            break;
+          }
+          case 'brassBell': {
+            drawBodyVertices(body, '#ebb844', '#6b4809', 2.2);
+            drawPivotPin(1316, 366, 6);
+            break;
+          }
+          case 'clapper': {
+            ctx.save();
+            ctx.fillStyle = '#704c12';
+            ctx.strokeStyle = '#382304';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(body.position.x, body.position.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'hamsterBed': {
+            drawBodyVertices(body, '#a64d36', '#4d1e12', 2);
+            // Cute striped quilt top layer along bed deck
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = '#3f83b8';
+            roundRect(ctx, -78, -14, 152, 10, 4);
+            ctx.fill();
+            ctx.restore();
+            drawPivotPin(1546, 294, 6);
+            break;
+          }
+          case 'pillow': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = '#fff9f0';
+            ctx.strokeStyle = '#b5a289';
+            ctx.lineWidth = 1.8;
+            roundRect(ctx, -17, -8, 34, 16, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'alarmClock': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = '#d9412c';
+            ctx.strokeStyle = '#5c150c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fffaf0';
+            ctx.beginPath();
+            ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#241d17';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -6);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(5, 2);
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+          case 'boxingGlove': {
+            drawBodyVertices(body, '#d63324', '#631109', 2.2);
+            // White cuff stripe on glove wrist
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = '#f8f2e4';
+            ctx.strokeStyle = '#631109';
+            ctx.lineWidth = 1.5;
+            roundRect(ctx, 2, -8, 12, 16, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            drawPivotPin(1540, 404, 7);
+            break;
+          }
+          case 'hamster': {
+            drawBarnaby(body);
+            break;
+          }
+          case 'confetti': {
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            ctx.rotate(body.angle);
+            ctx.fillStyle = m.color;
+            if (m.shape === 'circle') {
+              ctx.beginPath();
+              ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(-m.w / 2, -m.h / 2, m.w, m.h);
+            }
+            ctx.restore();
+            break;
+          }
+          default:
+            drawBodyVertices(body, '#888', '#333', 1.5);
+        }
+      }
+
+      // Draw decorative pivot pins on secondary hinges
+      drawPivotPin(70, 132, 5);
+      drawPivotPin(924, 138, 5);
+      drawPivotPin(904, 260, 5);
+      drawPivotPin(602, 452, 5);
+      drawPivotPin(580, 846, 5);
+      drawPivotPin(1120, 816, 5);
+      drawPivotPin(1420, 416, 5);
+
+      // Draw sleeping Zzz or shocked speech bubble around Barnaby
+      drawHamsterBubble();
+
+      // Cosmetic sparks and bell sound rings
+      drawEffects();
+
+      // Optional Science X-Ray Overlay (real Matter.js velocities, contacts, pivots)
+      if (state.xray) {
+        drawXRayOverlay(bodies);
+      }
+    }
+
+    function drawRod(x1, y1, x2, y2, color, lw) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBarnaby(body) {
+      const awake = state.hamsterAwake;
+      ctx.save();
+      ctx.translate(body.position.x, body.position.y);
+      ctx.rotate(body.angle);
+
+      // Round chubby golden hamster body
+      ctx.fillStyle = '#e8a454';
+      ctx.strokeStyle = '#5c3811';
+      ctx.lineWidth = 2.2;
+      roundRect(ctx, -23, -21, 46, 42, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cozy cream tummy & cheeks
+      ctx.fillStyle = '#fff3dc';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 15, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Round ears (perk higher when awake)
+      const earLift = awake ? -4 : 0;
+      [-14, 14].forEach((ex) => {
+        ctx.fillStyle = '#e8a454';
+        ctx.strokeStyle = '#5c3811';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ex, -19 + earLift, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f5a5b0';
+        ctx.beginPath();
+        ctx.arc(ex, -19 + earLift, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Striped nightcap (pops slightly off when startled)
+      ctx.save();
+      if (awake) ctx.translate(4, -7), ctx.rotate(0.28);
+      ctx.fillStyle = '#336da6';
+      ctx.strokeStyle = '#1b3d61';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -18);
+      ctx.lineTo(2, -36);
+      ctx.lineTo(13, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff5e0';
+      ctx.beginPath();
+      ctx.arc(2, -37, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Face expression
+      if (!awake) {
+        // Peaceful closed crescent eyes
+        ctx.strokeStyle = '#3b240c';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        [-8, 8].forEach((ex) => {
+          ctx.beginPath();
+          ctx.arc(ex, -4, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        });
+      } else {
+        // HUGE WIDE SHOCKED EYES!
+        [-8, 8].forEach((ex) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#241d17';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(ex, -5, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#1d1610';
+          ctx.beginPath();
+          ctx.arc(ex, -5, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Rosy cheeks + pink button nose + whiskers
+      ctx.fillStyle = 'rgba(240, 120, 130, 0.45)';
+      ctx.beginPath();
+      ctx.arc(-13, 2, 4.2, 0, Math.PI * 2);
+      ctx.arc(13, 2, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#eb6b7f';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.5, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth (tiny snore O vs startled mouth!)
+      if (awake) {
+        ctx.fillStyle = '#8f2424';
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#5c3811';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0); ctx.lineTo(-21, -2);
+      ctx.moveTo(-12, 3); ctx.lineTo(-21, 5);
+      ctx.moveTo(12, 0); ctx.lineTo(21, -2);
+      ctx.moveTo(12, 3); ctx.lineTo(21, 5);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawHamsterBubble() {
+      const h = state.parts.hamster;
+      if (!h) return;
+      if (!state.hamsterAwake) {
+        const now = performance.now();
+        if (now - visualEffects.lastZzzTime > 750) {
+          visualEffects.lastZzzTime = now;
+          visualEffects.zzz.push({
+            x: h.position.x + 18,
+            y: h.position.y - 26,
+            life: 1,
+            size: 14 + Math.random() * 6
+          });
+        }
+        for (let i = visualEffects.zzz.length - 1; i >= 0; i--) {
+          const z = visualEffects.zzz[i];
+          z.y -= 0.45;
+          z.x += Math.sin(z.y * 0.08) * 0.25;
+          z.life -= 0.008;
+          if (z.life <= 0) {
+            visualEffects.zzz.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = z.life * 0.85;
+          ctx.font = `700 ${Math.round(z.size)}px "Fredoka", sans-serif`;
+          ctx.fillStyle = '#2d4b73';
+          ctx.fillText('Z', z.x, z.y);
+          ctx.restore();
+        }
+      } else if (state.speechText) {
+        const bx = Math.min(1445, h.position.x - 10);
+        const by = Math.max(96, h.position.y - 54);
+        ctx.save();
+        ctx.fillStyle = '#fffdf7';
+        ctx.strokeStyle = '#241d17';
+        ctx.lineWidth = 2.2;
+        roundRect(ctx, bx - 90, by - 20, 180, 32, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#c42b1c';
+        ctx.font = '700 14px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.speechText, bx, by - 4);
+        ctx.restore();
+      }
+    }
+
+    function drawEffects() {
+      for (let i = visualEffects.sparks.length - 1; i >= 0; i--) {
+        const s = visualEffects.sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.08;
+        s.life -= 0.035;
+        if (s.life <= 0) {
+          visualEffects.sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = s.life;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 3.2 * s.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let i = visualEffects.rings.length - 1; i >= 0; i--) {
+        const r = visualEffects.rings[i];
+        r.r += 2.2;
+        r.life = Math.max(0, 1 - r.r / r.maxR);
+        if (r.life <= 0) {
+          visualEffects.rings.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = r.life * 0.75;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawXRayOverlay(bodies) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 28, 34, 0.14)';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      for (const b of bodies) {
+        if (b.isStatic || (b.renderMeta && b.renderMeta.kind === 'confetti')) continue;
+        const vx = b.velocity.x * 12;
+        const vy = b.velocity.y * 12;
+        const speed = Math.hypot(b.velocity.x, b.velocity.y);
+        // Center of mass crosshair
+        ctx.strokeStyle = '#00d98b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(b.position.x - 5, b.position.y);
+        ctx.lineTo(b.position.x + 5, b.position.y);
+        ctx.moveTo(b.position.x, b.position.y - 5);
+        ctx.lineTo(b.position.x, b.position.y + 5);
+        ctx.stroke();
+
+        // Velocity vector
+        if (speed > 0.15) {
+          ctx.strokeStyle = '#ff4b3a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(b.position.x, b.position.y);
+          ctx.lineTo(b.position.x + vx, b.position.y + vy);
+          ctx.stroke();
+        }
+      }
+
+      // Draw all active Matter constraints
+      for (const c of Composite.allConstraints(state.engine.world)) {
+        const pA = c.bodyA ? Vector.add(c.bodyA.position, Vector.rotate(c.pointA, c.bodyA.angle)) : c.pointA;
+        const pB = c.bodyB ? Vector.add(c.bodyB.position, Vector.rotate(c.pointB, c.bodyB.angle)) : c.pointB;
+        ctx.strokeStyle = c.length > 5 ? '#20a4f3' : '#ffd147';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // MAIN DETERMINISTIC SIMULATION LOOP
+    // =========================================================================
+    function stepSimulation(dtMs) {
+      state.accumulator += Math.min(dtMs, 50);
+      let steps = 0;
+      while (state.accumulator >= FIXED_DT && steps < 8) {
+        Engine.update(state.engine, FIXED_DT);
+        if (state.running) {
+          state.elapsedMs += FIXED_DT;
+        }
+        evaluateStageObservers();
+        state.accumulator -= FIXED_DT;
+        steps++;
+      }
+      if (state.running) {
+        timerEl.textContent = `${(state.elapsedMs / 1000).toFixed(1)}s`;
+      }
+    }
+
+    function frame(ts) {
+      if (!state.lastFrameTime) state.lastFrameTime = ts;
+      const dt = ts - state.lastFrameTime;
+      state.lastFrameTime = ts;
+
+      stepSimulation(dt);
+      renderWorld();
+      requestAnimationFrame(frame);
+    }
+
+    // Read-only telemetry helper for automated test verification
+    window.__machineState = () => {
+      const p = state.parts;
+      return {
+        running: state.running,
+        completed: state.completed,
+        elapsedMs: Math.round(state.elapsedMs),
+        runCount: state.runCount,
+        successCount: state.successCount,
+        stages: [...state.stages],
+        stagesLitCount: state.stages.filter(Boolean).length,
+        bellRings: state.bellRings,
+        hamsterAwake: state.hamsterAwake,
+        celebrating: state.celebrating,
+        confettiCount: state.confettiBodies.length,
+        positions: {
+          ball1: p.ball1 ? { x: Math.round(p.ball1.position.x), y: Math.round(p.ball1.position.y) } : null,
+          bowlingBall: p.bowlingBall ? { x: Math.round(p.bowlingBall.position.x), y: Math.round(p.bowlingBall.position.y) } : null,
+          billiardBall: p.billiardBall ? { x: Math.round(p.billiardBall.position.x), y: Math.round(p.billiardBall.position.y) } : null,
+          cheeseWheel: p.cheeseWheel ? { x: Math.round(p.cheeseWheel.position.x), y: Math.round(p.cheeseWheel.position.y) } : null,
+          toast: p.toast ? { x: Math.round(p.toast.position.x), y: Math.round(p.toast.position.y) } : null,
+          hamster: p.hamster ? { x: Math.round(p.hamster.position.x), y: Math.round(p.hamster.position.y) } : null,
+          craneAngle: p.crane ? Number(p.crane.angle.toFixed(3)) : null,
+          catapultAngle: p.catapult ? Number(p.catapult.angle.toFixed(3)) : null,
+          seesawAngle: p.seesaw ? Number(p.seesaw.angle.toFixed(3)) : null,
+          brassBellAngle: p.brassBell ? Number(p.brassBell.angle.toFixed(3)) : null,
+          boxingGloveAngle: p.boxingGlove ? Number(p.boxingGlove.angle.toFixed(3)) : null
+        }
+      };
+    };
+
+    // Initialize!
+    buildMachine();
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

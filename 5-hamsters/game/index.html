@@ -1,0 +1,4305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipsqueak Habitat — 3D Hamster Colony Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0a84b' stroke-width='2'><circle cx='12' cy='13' r='7'/><path d='M7.5 8.5C6 6 8.5 4 10 6.5M16.5 8.5C18 6 15.5 4 14 6.5'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-panel: rgba(24, 21, 18, 0.78);
+      --bg-panel-solid: #1b1815;
+      --bg-surface: rgba(255, 248, 238, 0.06);
+      --bg-hover: rgba(255, 248, 238, 0.11);
+      --border-subtle: rgba(255, 240, 220, 0.12);
+      --border-strong: rgba(255, 240, 220, 0.24);
+      --text-primary: #f7f1e7;
+      --text-secondary: #c7bba8;
+      --text-muted: #8f8474;
+      --accent: #f0a84b;
+      --accent-soft: rgba(240, 168, 75, 0.18);
+      --accent-text: #ffd089;
+      --good: #7cc992;
+      --warn: #ebb354;
+      --crit: #e66b60;
+      --water: #69c3e8;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-panel: 0 12px 32px rgba(8, 6, 4, 0.42), 0 1px 0 rgba(255, 248, 238, 0.08) inset;
+      --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-display: "Fraunces", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #171412;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-wrap.dragging {
+      cursor: grabbing;
+    }
+    #canvas-wrap.hovering-interactive {
+      cursor: pointer;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hud-layer.hud-hidden {
+      opacity: 0;
+    }
+    .hud-layer.hud-hidden .hud-interactive {
+      pointer-events: none;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-panel);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(240, 168, 75, 0.32);
+      display: grid;
+      place-items: center;
+      color: var(--accent-text);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 8px rgba(124, 201, 146, 0.7);
+      display: inline-block;
+    }
+    .live-dot.paused {
+      background: var(--warn);
+      box-shadow: none;
+    }
+
+    .stat-strip {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 10px;
+    }
+
+    .stat-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-subtle);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .time-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+    }
+
+    .day-icon {
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+    }
+
+    .speed-controls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-speed {
+      height: 30px;
+      min-width: 38px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-speed:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .btn-speed.active {
+      background: var(--accent-soft);
+      border-color: rgba(240, 168, 75, 0.45);
+      color: var(--accent-text);
+    }
+
+    .btn-action {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-action:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-action.active {
+      background: var(--accent-soft);
+      border-color: rgba(240, 168, 75, 0.45);
+      color: var(--accent-text);
+    }
+
+    .resource-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+    }
+
+    .res-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid transparent;
+    }
+    .res-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-subtle);
+    }
+    .res-btn.low {
+      border-color: rgba(230, 107, 96, 0.48);
+      background: rgba(230, 107, 96, 0.14);
+    }
+
+    .res-mini-bar {
+      width: 44px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.11);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .res-mini-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 250ms ease;
+    }
+
+    /* Middle & Bottom Area */
+    .main-overlay {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 12px;
+    }
+
+    /* Selected Hamster Inspector */
+    .inspector-card {
+      width: 310px;
+      max-width: calc(100vw - 32px);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inspector-card.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    .insp-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .insp-title-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .coat-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 248, 238, 0.3);
+      flex-shrink: 0;
+    }
+
+    .insp-name {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .insp-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .insp-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+    }
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .insp-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .tag.accent {
+      background: var(--accent-soft);
+      border-color: rgba(240, 168, 75, 0.35);
+      color: var(--accent-text);
+    }
+
+    .insp-activity {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      background: rgba(255, 248, 238, 0.05);
+      border-left: 2px solid var(--accent);
+      padding: 7px 10px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .needs-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .need-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .need-name {
+      color: var(--text-secondary);
+    }
+
+    .need-track {
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .need-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 220ms ease, background-color 220ms ease;
+    }
+
+    .need-pct {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .insp-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 9px;
+    }
+
+    /* Right Chronicle / Roster Drawer */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      max-height: calc(100vh - 108px);
+    }
+
+    .drawer-card {
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      max-height: 430px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-card.hidden {
+      display: none;
+    }
+
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 6px;
+      border-radius: 7px;
+      color: var(--text-secondary);
+    }
+    .tab-btn.active {
+      background: rgba(255, 248, 238, 0.13);
+      color: var(--text-primary);
+    }
+
+    .tab-pane {
+      overflow-y: auto;
+      max-height: 340px;
+      padding-right: 2px;
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    .tab-pane::-webkit-scrollbar {
+      width: 5px;
+    }
+    .tab-pane::-webkit-scrollbar-thumb {
+      background: rgba(255, 240, 220, 0.16);
+      border-radius: 99px;
+    }
+
+    .roster-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      text-align: left;
+      margin-bottom: 4px;
+      background: rgba(255, 248, 238, 0.03);
+      border: 1px solid transparent;
+    }
+    .roster-item:hover {
+      background: var(--bg-hover);
+    }
+    .roster-item.selected {
+      background: var(--accent-soft);
+      border-color: rgba(240, 168, 75, 0.4);
+    }
+
+    .roster-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .roster-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .roster-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .roster-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .roster-age {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .log-entry {
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 248, 238, 0.03);
+      margin-bottom: 5px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      border-left: 2px solid var(--border-strong);
+    }
+    .log-entry.birth { border-left-color: var(--good); }
+    .log-entry.death { border-left-color: #a99bb8; }
+    .log-entry.refill { border-left-color: var(--water); }
+    .log-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+
+    .chart-box {
+      background: rgba(255, 248, 238, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+    .chart-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .mini-kpi {
+      background: rgba(255, 248, 238, 0.04);
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+    }
+    .mini-kpi-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .mini-kpi-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Bottom center camera / action bar */
+    .bottom-center {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      pointer-events: auto;
+      transition: opacity 220ms ease;
+    }
+    .hud-layer.hud-hidden ~ .bottom-center {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-stack {
+      position: fixed;
+      left: 50%;
+      top: 76px;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast-msg {
+      background: rgba(24, 21, 18, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      animation: toastPop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hud-restore-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 20;
+      display: none;
+      pointer-events: auto;
+    }
+    .hud-restore-btn.visible {
+      display: inline-flex;
+    }
+
+    .tooltip-3d {
+      position: fixed;
+      z-index: 14;
+      pointer-events: none;
+      background: rgba(22, 19, 16, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--text-primary);
+      transform: translate(-50%, -135%);
+      white-space: nowrap;
+      display: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    @media (max-width: 900px) {
+      .bottom-center {
+        display: none;
+      }
+      .inspector-card {
+        width: 260px;
+      }
+      .drawer-card {
+        width: 270px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="hover-tooltip" class="tooltip-3d"></div>
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <div id="hud" class="hud-layer">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="top-group">
+        <div class="panel brand-pill hud-interactive">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="7"/>
+              <path d="M7.5 8.5C6 6 8.5 4 10 6.5"/>
+              <path d="M16.5 8.5C18 6 15.5 4 14 6.5"/>
+              <circle cx="9.5" cy="12" r="0.8" fill="currentColor"/>
+              <circle cx="14.5" cy="12" r="0.8" fill="currentColor"/>
+              <path d="M11 14.5l1 1 1-1"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Pipsqueak Habitat</div>
+            <div class="brand-sub"><span id="live-dot" class="live-dot"></span><span id="status-text">Autonomous Colony</span></div>
+          </div>
+        </div>
+
+        <div class="panel time-pill hud-interactive">
+          <span id="day-icon" class="day-icon" aria-hidden="true"></span>
+          <div>
+            <div id="clock-text" class="stat-val">Day 1 · 09:00</div>
+            <div id="phase-text" class="stat-label">Morning Sun</div>
+          </div>
+        </div>
+
+        <div class="panel stat-strip hud-interactive" aria-label="Colony Statistics">
+          <div class="stat-cell" title="Living hamsters">
+            <div>
+              <div class="stat-label">Colony</div>
+              <div id="stat-alive" class="stat-val">4</div>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-cell" title="Highest generation reached">
+            <div>
+              <div class="stat-label">Gen</div>
+              <div id="stat-gen" class="stat-val">1</div>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-cell" title="Total births in colony history">
+            <div>
+              <div class="stat-label">Births</div>
+              <div id="stat-births" class="stat-val" style="color: var(--good)">0</div>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-cell" title="Total natural passings">
+            <div>
+              <div class="stat-label">Deaths</div>
+              <div id="stat-deaths" class="stat-val" style="color: var(--text-secondary)">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-group">
+        <div class="panel resource-pill hud-interactive">
+          <button id="btn-refill-food" class="res-btn" title="Click (or click 3D bowl) to refill seeds">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f0a84b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 11c0-2 1.5-3.5 4-3.5s4 1.5 4 3.5"/></svg>
+            <div>
+              <div class="stat-label">Food <span id="food-pct" style="color: var(--text-primary); font-family: var(--font-mono);">100%</span></div>
+              <div class="res-mini-bar"><div id="food-bar" class="res-mini-fill" style="width:100%; background: var(--accent);"></div></div>
+            </div>
+          </button>
+          <button id="btn-refill-water" class="res-btn" title="Click (or click 3D water bottle) to refill water">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#69c3e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7C8 8 6 11.2 6 14.5a6 6 0 0 0 12 0c0-3.3-2-6.5-6-11.8Z"/></svg>
+            <div>
+              <div class="stat-label">Water <span id="water-pct" style="color: var(--text-primary); font-family: var(--font-mono);">100%</span></div>
+              <div class="res-mini-bar"><div id="water-bar" class="res-mini-fill" style="width:100%; background: var(--water);"></div></div>
+            </div>
+          </button>
+        </div>
+
+        <div class="panel speed-controls hud-interactive" role="group" aria-label="Simulation speed">
+          <button id="btn-pause" class="btn-speed" title="Pause / Resume (Space)">
+            <svg id="icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <svg id="icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none"><polygon points="6,4 20,12 6,20"/></svg>
+          </button>
+          <button class="btn-speed" data-speed="0.5">0.5x</button>
+          <button class="btn-speed active" data-speed="1">1x</button>
+          <button class="btn-speed" data-speed="2">2x</button>
+          <button class="btn-speed" data-speed="4">4x</button>
+        </div>
+
+        <div class="panel speed-controls hud-interactive" style="gap: 5px; padding: 5px 6px;">
+          <button id="btn-treat" class="btn-action" title="Drop a sunflower treat on the bedding">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f0a84b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+            Treat
+          </button>
+          <button id="btn-sound" class="btn-action" title="Toggle gentle ambient audio">
+            <svg id="icon-sound-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+          </button>
+          <button id="btn-drawer" class="btn-action active" title="Toggle Colony Chronicle & Roster">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            Colony
+          </button>
+          <button id="btn-hide-hud" class="btn-action" title="Hide UI (H)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Left & Right -->
+    <div class="main-overlay">
+      <!-- Selected Hamster Inspector -->
+      <div id="inspector" class="panel inspector-card hud-interactive hidden">
+        <div class="insp-header">
+          <div class="insp-title-row">
+            <div id="insp-swatch" class="coat-swatch"></div>
+            <div>
+              <div id="insp-name" class="insp-name">Mochi</div>
+              <div id="insp-meta" class="insp-meta">Adult · Female · Gen 1</div>
+            </div>
+          </div>
+          <div class="insp-nav">
+            <button id="btn-prev-ham" class="icon-btn" title="Previous hamster">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="btn-next-ham" class="icon-btn" title="Next hamster">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button id="btn-unfollow" class="icon-btn" title="Stop following (Esc)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="insp-tags">
+          <span id="insp-age" class="tag accent">Age 7.2d</span>
+          <span id="insp-trait" class="tag">Wheel Fanatic</span>
+          <span id="insp-lineage" class="tag">Founder</span>
+        </div>
+
+        <div id="insp-activity" class="insp-activity">Exploring the cozy bedding</div>
+
+        <div class="needs-grid">
+          <div class="need-row">
+            <span class="need-name">Hunger</span>
+            <div class="need-track"><div id="need-hunger-bar" class="need-fill"></div></div>
+            <span id="need-hunger-val" class="need-pct">85%</span>
+          </div>
+          <div class="need-row">
+            <span class="need-name">Thirst</span>
+            <div class="need-track"><div id="need-thirst-bar" class="need-fill"></div></div>
+            <span id="need-thirst-val" class="need-pct">80%</span>
+          </div>
+          <div class="need-row">
+            <span class="need-name">Energy</span>
+            <div class="need-track"><div id="need-energy-bar" class="need-fill"></div></div>
+            <span id="need-energy-val" class="need-pct">90%</span>
+          </div>
+          <div class="need-row">
+            <span class="need-name">Social</span>
+            <div class="need-track"><div id="need-social-bar" class="need-fill"></div></div>
+            <span id="need-social-val" class="need-pct">70%</span>
+          </div>
+          <div class="need-row">
+            <span class="need-name">Fun</span>
+            <div class="need-track"><div id="need-fun-bar" class="need-fill"></div></div>
+            <span id="need-fun-val" class="need-pct">75%</span>
+          </div>
+        </div>
+
+        <div class="insp-footer">
+          <span id="insp-wheel-dist">Wheel run: 0.0 m</span>
+          <span>Following · Esc to release</span>
+        </div>
+      </div>
+
+      <!-- Right Colony Drawer -->
+      <div class="right-column">
+        <div id="colony-drawer" class="panel drawer-card hud-interactive">
+          <div class="drawer-tabs">
+            <button class="tab-btn active" data-tab="roster">Roster</button>
+            <button class="tab-btn" data-tab="stats">Telemetry</button>
+            <button class="tab-btn" data-tab="log">Chronicle</button>
+          </div>
+          <div id="pane-roster" class="tab-pane active"></div>
+          <div id="pane-stats" class="tab-pane">
+            <div class="chart-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:11.5px;color:var(--text-secondary);">Population History</span>
+                <span id="chart-span" style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">Live</span>
+              </div>
+              <svg id="pop-chart" width="100%" height="96" viewBox="0 0 268 96" style="display:block;overflow:visible;"></svg>
+            </div>
+            <div class="chart-summary">
+              <div class="mini-kpi">
+                <div class="mini-kpi-label">Wheel Odometer</div>
+                <div id="kpi-wheel" class="mini-kpi-val">0.0 m</div>
+              </div>
+              <div class="mini-kpi">
+                <div class="mini-kpi-label">Slide Rides</div>
+                <div id="kpi-slides" class="mini-kpi-val">0</div>
+              </div>
+              <div class="mini-kpi">
+                <div class="mini-kpi-label">Refills (Auto/User)</div>
+                <div id="kpi-refills" class="mini-kpi-val">0</div>
+              </div>
+              <div class="mini-kpi">
+                <div class="mini-kpi-label">Avg Lifespan</div>
+                <div id="kpi-lifespan" class="mini-kpi-val">—</div>
+              </div>
+            </div>
+          </div>
+          <div id="pane-log" class="tab-pane"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Camera Bar -->
+  <div class="panel bottom-center">
+    <button class="btn-speed active" data-cam="overview">Overview</button>
+    <button class="btn-speed" data-cam="wheel">Wheel</button>
+    <button class="btn-speed" data-cam="loft">Loft &amp; Slide</button>
+    <button class="btn-speed" data-cam="dining">Bowl &amp; Bottle</button>
+    <button class="btn-speed" data-cam="follow">Follow Random</button>
+  </div>
+
+  <button id="btn-show-hud" class="panel btn-action hud-restore-btn" title="Show HUD (H)">Show HUD</button>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../../vendor/three.module.js",
+      "three/addons/": "../../vendor/addons/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. CONSTANTS, GENETICS & PERSONALITIES
+    // =========================================================================
+    const SIM = {
+      SECONDS_PER_DAY: 32.0, // 1 sim-day = 32s at 1x, 8s at 4x (cozy overnight chill & lively 4x generations)
+      SOFT_CAP: 7,
+      MAX_POP: 10,
+      MIN_POP: 3,
+      CAGE_HALF_X: 5.1,
+      CAGE_HALF_Z: 3.1,
+      WHEEL_RADIUS: 1.02,
+      WHEEL_POS: new THREE.Vector3(0.4, 0, -2.0),
+      WHEEL_ENTRY: new THREE.Vector3(0.4, 0, -1.2),
+      BOWL_POS: new THREE.Vector3(-3.2, 0, 1.85),
+      WATER_BOTTLE_POS: new THREE.Vector3(-4.92, 1.65, 0.25),
+      WATER_DRINK_POS: new THREE.Vector3(-4.15, 0, 0.25),
+      HOUSE_POS: new THREE.Vector3(-3.6, 0, -1.8),
+      HOUSE_DOOR: new THREE.Vector3(-3.35, 0, -0.35),
+      HOUSE_SLOTS: [
+        new THREE.Vector3(-3.95, 0.04, -2.05),
+        new THREE.Vector3(-3.25, 0.04, -2.1),
+        new THREE.Vector3(-3.75, 0.04, -1.45),
+        new THREE.Vector3(-3.15, 0.04, -1.48),
+      ],
+      RAMP_BOTTOM: new THREE.Vector3(2.85, 0, 1.82),
+      RAMP_TOP: new THREE.Vector3(2.85, 1.62, -0.25),
+      LOFT_CENTER: new THREE.Vector3(3.65, 1.62, -1.55),
+      SLIDE_TOP: new THREE.Vector3(4.35, 1.62, -0.25),
+      SLIDE_BOTTOM: new THREE.Vector3(4.35, 0.12, 2.38),
+      SLIDE_EXIT: new THREE.Vector3(4.35, 0, 2.68),
+      TUNNEL_ENTRY_A: new THREE.Vector3(-1.45, 0, 1.25),
+      TUNNEL_ENTRY_B: new THREE.Vector3(0.05, 0, 1.25),
+    };
+
+    const COAT_MORPHS = [
+      { id: 'golden', name: 'Syrian Gold', body: 0xd9944e, belly: 0xf7ead8, patch: 0xb86d2c, ear: 0xdba094, pattern: 'saddle' },
+      { id: 'cream', name: 'Honey Cream', body: 0xf0d6ad, belly: 0xfff7ea, patch: 0xdec092, ear: 0xe6b4aa, pattern: 'none' },
+      { id: 'panda', name: 'Panda Banded', body: 0x3b3532, belly: 0xf5efe6, patch: 0xf5efe6, ear: 0x7a6d68, pattern: 'band' },
+      { id: 'cinnamon', name: 'Cinnamon', body: 0xb86644, belly: 0xf4e3d3, patch: 0x924a2d, ear: 0xd4968c, pattern: 'stripe' },
+      { id: 'pearl', name: 'Winter Pearl', body: 0xe6e4df, belly: 0xffffff, patch: 0xc3c0ba, ear: 0xe5b8b4, pattern: 'stripe' },
+      { id: 'calico', name: 'Calico Patch', body: 0xf5ecdf, belly: 0xffffff, patch: 0xc9733c, ear: 0xd6968e, pattern: 'spots' },
+      { id: 'caramel', name: 'Caramel Merle', body: 0xc68b59, belly: 0xf5ead8, patch: 0x6f4a32, ear: 0xd99b91, pattern: 'band' },
+      { id: 'charcoal', name: 'Smoky Sable', body: 0x5c534f, belly: 0xded6cc, patch: 0x3b3330, ear: 0x8f7975, pattern: 'saddle' },
+    ];
+
+    const PERSONALITIES = [
+      { id: 'runner', label: 'Wheel Fanatic', wheelMult: 1.5, slideMult: 1.1, socialMult: 0.9, sleepMult: 0.9, eatMult: 1.0 },
+      { id: 'social', label: 'Social Butterfly', wheelMult: 0.9, slideMult: 1.1, socialMult: 1.55, sleepMult: 0.95, eatMult: 1.0 },
+      { id: 'daredevil', label: 'Slide Daredevil', wheelMult: 1.05, slideMult: 1.75, socialMult: 1.05, sleepMult: 0.9, eatMult: 1.0 },
+      { id: 'sleepy', label: 'Cozy Snoozer', wheelMult: 0.8, slideMult: 0.85, socialMult: 0.95, sleepMult: 1.35, eatMult: 1.05 },
+      { id: 'foodie', label: 'Cheek Stuffer', wheelMult: 0.95, slideMult: 0.95, socialMult: 1.0, sleepMult: 1.0, eatMult: 1.45 },
+    ];
+
+    const NAME_POOL = [
+      'Mochi', 'Pipkin', 'Biscuit', 'Nutmeg', 'Pebble', 'Hazel', 'Cinnamon', 'Dumpling',
+      'Maple', 'Clover', 'Waffle', 'Acorn', 'Sprout', 'Peanut', 'Bramble', 'Chestnut',
+      'Turnip', 'Button', 'Marshmallow', 'Crumpet', 'Juniper', 'Nibbles', 'Sesame', 'Pudding',
+      'Truffle', 'Pistachio', 'Fig', 'Oatmeal', 'Brioche', 'Tater', 'Muffin', 'Poppy',
+      'Cashew', 'Ginger', 'Thistle', 'Pumpernickel', 'Saffron', 'Scone', 'Dandelion', 'Churro'
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL COZY AUDIO (Web Audio API, no external files)
+    // =========================================================================
+    class CozyAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.lastTickAt = 0;
+        this.lastSqueakAt = 0;
+      }
+      toggle() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+      playWheelTick(speedFactor = 1) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastTickAt < Math.max(0.055, 0.14 / speedFactor)) return;
+        this.lastTickAt = now;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160 + Math.random() * 40, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.035);
+        gain.gain.setValueAtTime(0.015, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+      playSqueak(pitch = 1) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastSqueakAt < 0.35) return;
+        this.lastSqueakAt = now;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const base = (920 + Math.random() * 280) * pitch;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.32, now + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.09);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.025, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+      playBloop() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+        gain.gain.setValueAtTime(0.02, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+      playRefill() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 554, 659].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+          gain.gain.setValueAtTime(0.022, now + idx * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.16);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + idx * 0.055);
+          osc.stop(now + idx * 0.055 + 0.17);
+        });
+      }
+    }
+    const audio = new CozyAudio();
+
+    // =========================================================================
+    // 3. BEDDING HEIGHT & 2D A* NAVIGATION GRID
+    // =========================================================================
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function beddingHeight(x, z) {
+      // Flat/settled zones under house, bowl, and ramp foot
+      let h =
+        0.045 * Math.sin(x * 0.85 + 0.4) * Math.cos(z * 1.1 - 0.3) +
+        0.028 * Math.sin(x * 1.9 - z * 1.3) +
+        0.015 * Math.cos(z * 2.4 + 0.7);
+      // Slight cozy mound around slide landing (4.35, 2.38)
+      const dSlide = Math.hypot(x - 4.35, z - 2.38);
+      h += 0.12 * Math.exp(-(dSlide * dSlide) / 0.55);
+      // Slight gentle dune around back corners
+      const dCorner = Math.hypot(x - 4.6, z + 2.7);
+      h += 0.07 * Math.exp(-(dCorner * dCorner) / 1.2);
+      // Flatten under House (-3.6, -1.8)
+      const dHouse = Math.max(Math.abs(x + 3.6) - 1.1, Math.abs(z + 1.8) - 1.0);
+      if (dHouse < 0.5) {
+        h *= smoothstep(-0.1, 0.5, dHouse);
+      }
+      // Flatten under Bowl (-3.2, 1.85)
+      const dBowl = Math.hypot(x + 3.2, z - 1.85);
+      if (dBowl < 1.1) {
+        h *= smoothstep(0.45, 1.1, dBowl);
+      }
+      return Math.max(-0.02, h);
+    }
+
+    class NavGrid {
+      constructor() {
+        this.minX = -SIM.CAGE_HALF_X + 0.25;
+        this.maxX = SIM.CAGE_HALF_X - 0.25;
+        this.minZ = -SIM.CAGE_HALF_Z + 0.25;
+        this.maxZ = SIM.CAGE_HALF_Z - 0.25;
+        this.cell = 0.36;
+        this.cols = Math.ceil((this.maxX - this.minX) / this.cell) + 1;
+        this.rows = Math.ceil((this.maxZ - this.minZ) / this.cell) + 1;
+        this.blocked = new Uint8Array(this.cols * this.rows);
+        this.obstacles = [];
+        this.buildStaticObstacles();
+      }
+      addBox(cx, cz, hx, hz) {
+        this.obstacles.push({ type: 'box', cx, cz, hx, hz });
+      }
+      addCircle(cx, cz, r) {
+        this.obstacles.push({ type: 'circle', cx, cz, r });
+      }
+      buildStaticObstacles() {
+        const pad = 0.26;
+        // House walls (keep doorway open in front at (-3.35, -0.52), block solid box body except doorway)
+        this.addBox(-3.6, -1.85, 1.15 + pad, 0.98 + pad);
+        // Wheel footprint (stand + wheel body)
+        this.addBox(0.4, -2.18, 1.12 + pad, 0.45 + pad);
+        // Food bowl
+        this.addCircle(-3.2, 1.85, 0.72 + pad);
+        // Loft support posts under loft (4 posts so hamsters can still scurry under loft!)
+        this.addCircle(2.45, -2.85, 0.16 + pad);
+        this.addCircle(4.95, -2.85, 0.16 + pad);
+        this.addCircle(2.45, -0.35, 0.16 + pad);
+        this.addCircle(4.95, -0.35, 0.16 + pad);
+        // Ramp structural side supports near top
+        this.addBox(2.85, 0.35, 0.32 + pad, 0.65);
+        // Slide chute body (except landing tip)
+        this.addBox(4.35, 0.85, 0.42 + pad, 1.05);
+        // Chew tunnel sides (leave center X corridor open through tunnel!)
+        this.addBox(-0.7, 0.82, 0.65, 0.16 + 0.18);
+        this.addBox(-0.7, 1.68, 0.65, 0.16 + 0.18);
+
+        for (let r = 0; r < this.rows; r++) {
+          for (let c = 0; c < this.cols; c++) {
+            const wx = this.minX + c * this.cell;
+            const wz = this.minZ + r * this.cell;
+            if (this.isPointBlockedRaw(wx, wz)) {
+              this.blocked[r * this.cols + c] = 1;
+            }
+          }
+        }
+      }
+      isPointBlockedRaw(x, z) {
+        if (x < this.minX - 0.05 || x > this.maxX + 0.05 || z < this.minZ - 0.05 || z > this.maxZ + 0.05) return true;
+        for (const o of this.obstacles) {
+          if (o.type === 'box') {
+            if (Math.abs(x - o.cx) < o.hx && Math.abs(z - o.cz) < o.hz) return true;
+          } else {
+            if (Math.hypot(x - o.cx, z - o.cz) < o.r) return true;
+          }
+        }
+        return false;
+      }
+      worldToCell(x, z) {
+        const c = Math.max(0, Math.min(this.cols - 1, Math.round((x - this.minX) / this.cell)));
+        const r = Math.max(0, Math.min(this.rows - 1, Math.round((z - this.minZ) / this.cell)));
+        return { c, r };
+      }
+      cellToWorld(c, r) {
+        return new THREE.Vector3(this.minX + c * this.cell, 0, this.minZ + r * this.cell);
+      }
+      findNearestFreeCell(c, r) {
+        if (!this.blocked[r * this.cols + c]) return { c, r };
+        for (let rad = 1; rad <= 6; rad++) {
+          for (let dr = -rad; dr <= rad; dr++) {
+            for (let dc = -rad; dc <= rad; dc++) {
+              const nc = c + dc;
+              const nr = r + dr;
+              if (nc >= 0 && nc < this.cols && nr >= 0 && nr < this.rows && !this.blocked[nr * this.cols + nc]) {
+                return { c: nc, r: nr };
+              }
+            }
+          }
+        }
+        return { c, r };
+      }
+      findPath(startVec, goalVec) {
+        const s0 = this.worldToCell(startVec.x, startVec.z);
+        const g0 = this.worldToCell(goalVec.x, goalVec.z);
+        const start = this.findNearestFreeCell(s0.c, s0.r);
+        const goal = this.findNearestFreeCell(g0.c, g0.r);
+
+        const total = this.cols * this.rows;
+        const gScore = new Float32Array(total).fill(1e9);
+        const fScore = new Float32Array(total).fill(1e9);
+        const cameFrom = new Int32Array(total).fill(-1);
+        const closed = new Uint8Array(total);
+        const open = [];
+
+        const sIdx = start.r * this.cols + start.c;
+        const gIdx = goal.r * this.cols + goal.c;
+        gScore[sIdx] = 0;
+        fScore[sIdx] = Math.hypot(goal.c - start.c, goal.r - start.r);
+        open.push(sIdx);
+
+        const dirs = [
+          [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+          [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414],
+        ];
+
+        while (open.length > 0) {
+          let bestPos = 0;
+          for (let i = 1; i < open.length; i++) {
+            if (fScore[open[i]] < fScore[open[bestPos]]) bestPos = i;
+          }
+          const cur = open.splice(bestPos, 1)[0];
+          if (cur === gIdx) {
+            const raw = [];
+            let trace = cur;
+            while (trace !== -1) {
+              const tr = Math.floor(trace / this.cols);
+              const tc = trace % this.cols;
+              raw.push(this.cellToWorld(tc, tr));
+              trace = cameFrom[trace];
+            }
+            raw.reverse();
+            raw[raw.length - 1] = new THREE.Vector3(
+              Math.max(this.minX, Math.min(this.maxX, goalVec.x)),
+              0,
+              Math.max(this.minZ, Math.min(this.maxZ, goalVec.z))
+            );
+            return this.simplifyPath(raw);
+          }
+          closed[cur] = 1;
+          const cr = Math.floor(cur / this.cols);
+          const cc = cur % this.cols;
+
+          for (const [dc, dr, cost] of dirs) {
+            const nc = cc + dc;
+            const nr = cr + dr;
+            if (nc < 0 || nc >= this.cols || nr < 0 || nr >= this.rows) continue;
+            const nIdx = nr * this.cols + nc;
+            if (closed[nIdx] || this.blocked[nIdx]) continue;
+            // Prevent diagonal corner cutting
+            if (dc !== 0 && dr !== 0) {
+              if (this.blocked[cr * this.cols + nc] || this.blocked[nr * this.cols + cc]) continue;
+            }
+            const tentativeG = gScore[cur] + cost;
+            if (tentativeG < gScore[nIdx]) {
+              cameFrom[nIdx] = cur;
+              gScore[nIdx] = tentativeG;
+              fScore[nIdx] = tentativeG + Math.hypot(goal.c - nc, goal.r - nr);
+              if (!open.includes(nIdx)) open.push(nIdx);
+            }
+          }
+        }
+        return [new THREE.Vector3(
+          Math.max(this.minX, Math.min(this.maxX, goalVec.x)),
+          0,
+          Math.max(this.minZ, Math.min(this.maxZ, goalVec.z))
+        )];
+      }
+      hasLineOfSight(a, b) {
+        const dist = Math.hypot(b.x - a.x, b.z - a.z);
+        const steps = Math.max(2, Math.ceil(dist / 0.16));
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const x = a.x + (b.x - a.x) * t;
+          const z = a.z + (b.z - a.z) * t;
+          if (this.isPointBlockedRaw(x, z)) return false;
+        }
+        return true;
+      }
+      simplifyPath(pts) {
+        if (pts.length <= 2) return pts;
+        const out = [pts[0]];
+        let anchor = 0;
+        while (anchor < pts.length - 1) {
+          let furthest = anchor + 1;
+          for (let j = pts.length - 1; j > anchor + 1; j--) {
+            if (this.hasLineOfSight(pts[anchor], pts[j])) {
+              furthest = j;
+              break;
+            }
+          }
+          out.push(pts[furthest]);
+          anchor = furthest;
+        }
+        return out.slice(1); // skip start cell
+      }
+      sampleFreeFloorPoint() {
+        for (let tries = 0; tries < 60; tries++) {
+          const x = this.minX + 0.3 + Math.random() * (this.maxX - this.minX - 0.6);
+          const z = this.minZ + 0.3 + Math.random() * (this.maxZ - this.minZ - 0.6);
+          if (!this.isPointBlockedRaw(x, z)) return new THREE.Vector3(x, 0, z);
+        }
+        return new THREE.Vector3(0, 0, 0.2);
+      }
+      clampAndResolve(pos) {
+        pos.x = Math.max(this.minX, Math.min(this.maxX, pos.x));
+        pos.z = Math.max(this.minZ, Math.min(this.maxZ, pos.z));
+        for (const o of this.obstacles) {
+          if (o.type === 'circle') {
+            const dx = pos.x - o.cx;
+            const dz = pos.z - o.cz;
+            const d = Math.hypot(dx, dz);
+            if (d < o.r && d > 0.0001) {
+              pos.x = o.cx + (dx / d) * o.r;
+              pos.z = o.cz + (dz / d) * o.r;
+            }
+          } else {
+            const dx = pos.x - o.cx;
+            const dz = pos.z - o.cz;
+            const px = o.hx - Math.abs(dx);
+            const pz = o.hz - Math.abs(dz);
+            if (px > 0 && pz > 0) {
+              if (px < pz) pos.x += dx >= 0 ? px : -px;
+              else pos.z += dz >= 0 ? pz : -pz;
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES (NO EXTERNAL FILES)
+    // =========================================================================
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#7a563e';
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        const y = Math.random() * 256;
+        g.strokeStyle = i % 2 === 0 ? 'rgba(54, 34, 22, 0.22)' : 'rgba(154, 114, 84, 0.18)';
+        g.lineWidth = 1 + Math.random() * 4;
+        g.beginPath();
+        g.moveTo(0, y);
+        g.bezierCurveTo(85, y + (Math.random() - 0.5) * 14, 170, y + (Math.random() - 0.5) * 14, 256, y);
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. THREE.JS SCENE, CAGE, PROPS & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd9cfc1);
+    scene.fog = new THREE.FogExp2(0xd9cfc1, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(8.8, 7.6, 11.4);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.9, 0);
+    controls.minDistance = 4.2;
+    controls.maxDistance = 24;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minPolarAngle = 0.18;
+
+    // Lighting rig
+    const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x8b7b6b, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff0d4, 1.55);
+    sunLight.position.set(9, 13, 8);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 36;
+    const d = 9.5;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0006;
+    scene.add(sunLight);
+
+    // Cozy Desk Lamp Night Light
+    const deskLampLight = new THREE.PointLight(0xffb86b, 0, 22, 1.4);
+    deskLampLight.position.set(-6.4, 3.6, -2.5);
+    deskLampLight.castShadow = false;
+    scene.add(deskLampLight);
+
+    // Subtle interior house night warmth
+    const houseGlowLight = new THREE.PointLight(0xffaa55, 0, 3.8, 2.0);
+    houseGlowLight.position.set(-3.6, 0.72, -1.75);
+    scene.add(houseGlowLight);
+
+    // Stars dome for night
+    const starCount = 140;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.42;
+      const r = 38 + Math.random() * 12;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = 8 + r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xfff3d6, size: 0.28, transparent: true, opacity: 0, fog: false });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
+
+    // World Objects Registry
+    const worldRefs = {
+      interactiveObjects: [],
+      houseMaterials: [],
+      wheelRotor: null,
+      seedMound: null,
+      seedInstances: null,
+      seedMatrixData: [],
+      waterColumn: null,
+      waterMeniscus: null,
+      sipperBall: null,
+      lampBulbMat: null,
+      houseWindowMat: null,
+      bubbles: [],
+      particles: [],
+      treats: [],
+    };
+
+    function buildEnvironment() {
+      const woodTex = createWoodTexture();
+      woodTex.repeat.set(3, 2);
+
+      // Cozy Desk Slab
+      const deskMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78, metalness: 0.04, flatShading: true });
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.75, 11.8), deskMat);
+      desk.position.set(-0.3, -1.24, 0.1);
+      desk.receiveShadow = true;
+      scene.add(desk);
+
+      // Desk bevel trim
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(17.7, 0.12, 12.0), new THREE.MeshStandardMaterial({ color: 0x453124, roughness: 0.85 }));
+      trim.position.set(-0.3, -0.88, 0.1);
+      trim.receiveShadow = true;
+      scene.add(trim);
+
+      // Cozy Brass Desk Lamp (left-back outside cage)
+      const lampGroup = new THREE.Group();
+      lampGroup.position.set(-7.15, -0.82, -2.7);
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c57, roughness: 0.35, metalness: 0.72, flatShading: true });
+      const shadeMat = new THREE.MeshStandardMaterial({ color: 0x3b5949, roughness: 0.55, metalness: 0.1, flatShading: true, side: THREE.DoubleSide });
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 0.18, 12), brassMat);
+      lampBase.position.y = 0.09;
+      lampBase.castShadow = true;
+      lampGroup.add(lampBase);
+      const stem1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.8, 8), brassMat);
+      stem1.position.set(-0.15, 1.5, 0);
+      stem1.rotation.z = -0.14;
+      stem1.castShadow = true;
+      lampGroup.add(stem1);
+      const stem2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.9, 8), brassMat);
+      stem2.position.set(0.32, 3.45, 0.12);
+      stem2.rotation.z = -0.78;
+      stem2.castShadow = true;
+      lampGroup.add(stem2);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.95, 12, 1, true), shadeMat);
+      shade.position.set(1.05, 4.15, 0.2);
+      shade.rotation.z = -0.65;
+      shade.castShadow = true;
+      lampGroup.add(shade);
+      const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe4aa, emissive: 0xffb347, emissiveIntensity: 0.1 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), bulbMat);
+      bulb.position.set(1.22, 3.92, 0.22);
+      lampGroup.add(bulb);
+      worldRefs.lampBulbMat = bulbMat;
+      scene.add(lampGroup);
+
+      // Tiny Succulent Terracotta Pot outside front-right of cage
+      const potGroup = new THREE.Group();
+      potGroup.position.set(6.95, -0.82, 2.65);
+      const terraMat = new THREE.MeshStandardMaterial({ color: 0xc26e4e, roughness: 0.85, flatShading: true });
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.4, 0.68, 10), terraMat);
+      pot.position.y = 0.34;
+      pot.castShadow = true;
+      potGroup.add(pot);
+      const potRim = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.56, 0.14, 10), terraMat);
+      potRim.position.y = 0.64;
+      potGroup.add(potRim);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x73a877, roughness: 0.65, flatShading: true });
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 6), leafMat);
+        const tier = i % 2 === 0 ? 0.35 : 0.65;
+        leaf.position.set(Math.cos(ang) * 0.22, 0.78 + (1 - tier) * 0.14, Math.sin(ang) * 0.22);
+        leaf.rotation.z = -Math.cos(ang) * (0.45 + tier * 0.35);
+        leaf.rotation.x = Math.sin(ang) * (0.45 + tier * 0.35);
+        potGroup.add(leaf);
+      }
+      scene.add(potGroup);
+
+      // ---- CAGE TRAY & FRAME ----
+      const trayMat = new THREE.MeshStandardMaterial({ color: 0x67836e, roughness: 0.72, flatShading: true });
+      const trayRimMat = new THREE.MeshStandardMaterial({ color: 0x7f9c86, roughness: 0.65, flatShading: true });
+      const trayBase = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.62, 7.3), trayMat);
+      trayBase.position.y = -0.52;
+      trayBase.receiveShadow = true;
+      trayBase.castShadow = true;
+      scene.add(trayBase);
+
+      // Raised perimeter tray lips
+      const lipThickness = 0.22;
+      const lipHeight = 0.36;
+      const lips = [
+        [11.3, lipHeight, lipThickness, 0, -0.04, 3.54],
+        [11.3, lipHeight, lipThickness, 0, -0.04, -3.54],
+        [lipThickness, lipHeight, 7.3, -5.54, -0.04, 0],
+        [lipThickness, lipHeight, 7.3, 5.54, -0.04, 0],
+      ];
+      for (const [w, h, d, x, y, z] of lips) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), trayRimMat);
+        m.position.set(x, y, z);
+        m.receiveShadow = true;
+        m.castShadow = true;
+        scene.add(m);
+      }
+
+      // Corner metal posts + top rim frame
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.4, metalness: 0.45, flatShading: true });
+      const cornerCoords = [[-5.48, -3.48], [5.48, -3.48], [-5.48, 3.48], [5.48, 3.48]];
+      for (const [cx, cz] of cornerCoords) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 4.15, 0.14), frameMat);
+        post.position.set(cx, 2.05, cz);
+        post.castShadow = true;
+        scene.add(post);
+      }
+      const topRails = [
+        [11.1, 0.12, 0.14, 0, 4.12, 3.48],
+        [11.1, 0.12, 0.14, 0, 4.12, -3.48],
+        [0.14, 0.12, 7.1, -5.48, 4.12, 0],
+        [0.14, 0.12, 7.1, 5.48, 4.12, 0],
+      ];
+      for (const [w, h, d, x, y, z] of topRails) {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
+        r.position.set(x, y, z);
+        scene.add(r);
+      }
+
+      // Upper wire bars on back & sides (keep front panoramic glass crystal clear)
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x9ca39d, roughness: 0.45, metalness: 0.6 });
+      for (let wy = 2.75; wy <= 3.85; wy += 0.36) {
+        const backWire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 10.9, 6), wireMat);
+        backWire.rotation.z = Math.PI / 2;
+        backWire.position.set(0, wy, -3.48);
+        scene.add(backWire);
+        for (const sx of [-5.48, 5.48]) {
+          const sideWire = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 6.9, 6), wireMat);
+          sideWire.rotation.x = Math.PI / 2;
+          sideWire.position.set(sx, wy, 0);
+          scene.add(sideWire);
+        }
+      }
+
+      // Acrylic clear side panes (subtle reflection, zero obstruction)
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xeaf4f5,
+        transparent: true,
+        opacity: 0.11,
+        roughness: 0.08,
+        metalness: 0.1,
+        depthWrite: false,
+      });
+      const glassWalls = [
+        [10.9, 3.9, 0.04, 0, 2.08, 3.46],
+        [10.9, 2.5, 0.04, 0, 1.38, -3.46],
+        [0.04, 2.5, 6.9, -5.46, 1.38, 0],
+        [0.04, 2.5, 6.9, 5.46, 1.38, 0],
+      ];
+      for (const [w, h, d, x, y, z] of glassWalls) {
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glassMat);
+        pane.position.set(x, y, z);
+        scene.add(pane);
+      }
+
+      // ---- BEDDING (Sculpted low-poly terrain + instanced wood shavings) ----
+      const bedGeo = new THREE.PlaneGeometry(10.85, 6.85, 36, 22);
+      bedGeo.rotateX(-Math.PI / 2);
+      const posAttr = bedGeo.attributes.position;
+      const colors = [];
+      const cA = new THREE.Color(0xf2e3c6);
+      const cB = new THREE.Color(0xe3cca6);
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const vy = beddingHeight(vx, vz);
+        posAttr.setY(i, vy);
+        const blend = Math.max(0, Math.min(1, (vy + 0.02) / 0.16));
+        const col = cA.clone().lerp(cB, 1 - blend * 0.8 + (Math.sin(vx * 3 + vz * 2) * 0.15));
+        colors.push(col.r, col.g, col.b);
+      }
+      bedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      bedGeo.computeVertexNormals();
+      const bedMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.94,
+        metalness: 0.0,
+        flatShading: true,
+      });
+      const bedMesh = new THREE.Mesh(bedGeo, bedMat);
+      bedMesh.receiveShadow = true;
+      bedMesh.name = 'bedding';
+      scene.add(bedMesh);
+      worldRefs.interactiveObjects.push(bedMesh);
+
+      // Instanced Wood Shaving Flakes
+      const flakeCount = 380;
+      const flakeGeo = new THREE.BoxGeometry(0.19, 0.028, 0.09);
+      const flakeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
+      const flakes = new THREE.InstancedMesh(flakeGeo, flakeMat, flakeCount);
+      flakes.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      const flakePalette = [new THREE.Color(0xf5ead2), new THREE.Color(0xe8d2ad), new THREE.Color(0xdec090), new THREE.Color(0xf7efe0)];
+      let placed = 0;
+      for (let i = 0; i < flakeCount * 2 && placed < flakeCount; i++) {
+        const fx = (Math.random() - 0.5) * 10.2;
+        const fz = (Math.random() - 0.5) * 6.2;
+        if (Math.hypot(fx + 3.2, fz - 1.85) < 0.82) continue;
+        if (Math.abs(fx + 3.6) < 1.15 && Math.abs(fz + 1.85) < 1.0) continue;
+        const fy = beddingHeight(fx, fz) + 0.015;
+        dummy.position.set(fx, fy, fz);
+        dummy.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.35);
+        const s = 0.75 + Math.random() * 0.65;
+        dummy.scale.set(s, 1, s);
+        dummy.updateMatrix();
+        flakes.setMatrixAt(placed, dummy.matrix);
+        flakes.setColorAt(placed, flakePalette[placed % flakePalette.length]);
+        placed++;
+      }
+      flakes.count = placed;
+      flakes.instanceMatrix.needsUpdate = true;
+      if (flakes.instanceColor) flakes.instanceColor.needsUpdate = true;
+      scene.add(flakes);
+
+      // ---- WOODEN HOUSE (Back-Left) ----
+      const houseGroup = new THREE.Group();
+      houseGroup.position.copy(SIM.HOUSE_POS);
+      const birchMat = new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.8, flatShading: true, transparent: true, opacity: 1 });
+      const cedarRoofMat = new THREE.MeshStandardMaterial({ color: 0x9c5a43, roughness: 0.75, flatShading: true, transparent: true, opacity: 1 });
+      const interiorMat = new THREE.MeshStandardMaterial({ color: 0x453123, roughness: 0.95, flatShading: true });
+      worldRefs.houseMaterials.push(birchMat, cedarRoofMat);
+
+      // Cozy dark nest rug inside house
+      const nestPad = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.02, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xf0e0c0, roughness: 0.95, flatShading: true }));
+      nestPad.position.set(0, 0.03, 0);
+      nestPad.receiveShadow = true;
+      houseGroup.add(nestPad);
+
+      // 4 walls with front doorway gap
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 0.14), birchMat);
+      backWall.position.set(0, 0.625, -0.95);
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      houseGroup.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 2.04), birchMat);
+      leftWall.position.set(-1.03, 0.625, 0);
+      leftWall.castShadow = true;
+      houseGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 2.04), birchMat);
+      rightWall.position.set(1.03, 0.625, 0);
+      rightWall.castShadow = true;
+      houseGroup.add(rightWall);
+
+      // Front wall split around doorway centered at x = +0.25 (world -3.35)
+      const frontL = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.25, 0.14), birchMat);
+      frontL.position.set(-0.66, 0.625, 0.95);
+      frontL.castShadow = true;
+      houseGroup.add(frontL);
+      const frontR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.25, 0.14), birchMat);
+      frontR.position.set(0.86, 0.625, 0.95);
+      frontR.castShadow = true;
+      houseGroup.add(frontR);
+      const frontTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.14), birchMat);
+      frontTop.position.set(0.24, 1.04, 0.95);
+      frontTop.castShadow = true;
+      houseGroup.add(frontTop);
+
+      // Side glowing window
+      const winMat = new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xffa63d, emissiveIntensity: 0.15, roughness: 0.3 });
+      worldRefs.houseWindowMat = winMat;
+      const winPane = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 10), winMat);
+      winPane.rotation.z = Math.PI / 2;
+      winPane.position.set(1.03, 0.72, -0.2);
+      houseGroup.add(winPane);
+
+      // Pitched Roof (2 sloped panels + gable triangles)
+      const gableShape = new THREE.Shape();
+      gableShape.moveTo(-1.08, 0);
+      gableShape.lineTo(1.08, 0);
+      gableShape.lineTo(0, 0.58);
+      gableShape.closePath();
+      const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.14, bevelEnabled: false });
+      for (const gz of [-1.02, 0.88]) {
+        const gable = new THREE.Mesh(gableGeo, birchMat);
+        gable.position.set(0, 1.24, gz);
+        gable.castShadow = true;
+        houseGroup.add(gable);
+      }
+      const roofSlopeL = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 2.34), cedarRoofMat);
+      roofSlopeL.position.set(-0.62, 1.56, 0);
+      roofSlopeL.rotation.z = 0.48;
+      roofSlopeL.castShadow = true;
+      houseGroup.add(roofSlopeL);
+      const roofSlopeR = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 2.34), cedarRoofMat);
+      roofSlopeR.position.set(0.62, 1.56, 0);
+      roofSlopeR.rotation.z = -0.48;
+      roofSlopeR.castShadow = true;
+      houseGroup.add(roofSlopeR);
+      // Chimney
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.55, 0.26), interiorMat);
+      chimney.position.set(-0.52, 1.85, -0.42);
+      chimney.castShadow = true;
+      houseGroup.add(chimney);
+      scene.add(houseGroup);
+
+      // ---- RUNNING WHEEL (Back-Center) ----
+      const wheelGroup = new THREE.Group();
+      wheelGroup.position.set(SIM.WHEEL_POS.x, 0, SIM.WHEEL_POS.z);
+
+      const standMat = new THREE.MeshStandardMaterial({ color: 0xd1b38a, roughness: 0.7, flatShading: true });
+      const standBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 0.75), standMat);
+      standBase.position.set(0, 0.05, -0.45);
+      standBase.castShadow = true;
+      standBase.receiveShadow = true;
+      wheelGroup.add(standBase);
+
+      const standArmL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.32, 0.14), standMat);
+      standArmL.position.set(-0.22, 0.66, -0.48);
+      standArmL.rotation.z = -0.18;
+      standArmL.castShadow = true;
+      wheelGroup.add(standArmL);
+      const standArmR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.32, 0.14), standMat);
+      standArmR.position.set(0.22, 0.66, -0.48);
+      standArmR.rotation.z = 0.18;
+      standArmR.castShadow = true;
+      wheelGroup.add(standArmR);
+
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.66, 10), frameMat);
+      axle.rotation.x = Math.PI / 2;
+      axle.position.set(0, 1.16, -0.22);
+      wheelGroup.add(axle);
+
+      const wheelRotor = new THREE.Group();
+      wheelRotor.position.set(0, 1.16, 0);
+
+      const wheelTrackMat = new THREE.MeshStandardMaterial({
+        color: 0x86c4b0,
+        roughness: 0.48,
+        metalness: 0.05,
+        flatShading: true,
+        side: THREE.DoubleSide,
+      });
+      const wheelRimMat = new THREE.MeshStandardMaterial({ color: 0xf4eee3, roughness: 0.45, flatShading: true });
+
+      // Running drum
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(SIM.WHEEL_RADIUS, SIM.WHEEL_RADIUS, 0.62, 20, 1, true), wheelTrackMat);
+      drum.rotation.x = Math.PI / 2;
+      drum.castShadow = true;
+      drum.receiveShadow = true;
+      wheelRotor.add(drum);
+
+      // Front rim ring (open view!) & back rim ring
+      const frontRim = new THREE.Mesh(new THREE.TorusGeometry(SIM.WHEEL_RADIUS, 0.045, 8, 22), wheelRimMat);
+      frontRim.position.z = 0.31;
+      wheelRotor.add(frontRim);
+      const backRim = new THREE.Mesh(new THREE.TorusGeometry(SIM.WHEEL_RADIUS, 0.045, 8, 22), wheelRimMat);
+      backRim.position.z = -0.31;
+      wheelRotor.add(backRim);
+
+      // Back spokes + inner grip cleats (so rotation is super readable!)
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 10), wheelRimMat);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.z = -0.30;
+      wheelRotor.add(hub);
+
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.05, SIM.WHEEL_RADIUS * 1.96, 0.04), wheelRimMat);
+        spoke.position.z = -0.30;
+        spoke.rotation.z = ang;
+        wheelRotor.add(spoke);
+      }
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.56), wheelRimMat);
+        cleat.position.set(Math.cos(ang) * (SIM.WHEEL_RADIUS - 0.025), Math.sin(ang) * (SIM.WHEEL_RADIUS - 0.025), 0);
+        cleat.rotation.z = ang;
+        wheelRotor.add(cleat);
+      }
+
+      wheelGroup.add(wheelRotor);
+      worldRefs.wheelRotor = wheelRotor;
+      scene.add(wheelGroup);
+
+      // ---- FOOD BOWL (Front-Left) ----
+      const bowlGroup = new THREE.Group();
+      bowlGroup.position.copy(SIM.BOWL_POS);
+      const pts = [
+        new THREE.Vector2(0.0, 0.02),
+        new THREE.Vector2(0.56, 0.02),
+        new THREE.Vector2(0.74, 0.36),
+        new THREE.Vector2(0.64, 0.39),
+        new THREE.Vector2(0.48, 0.11),
+        new THREE.Vector2(0.0, 0.11),
+      ];
+      const bowlGeo = new THREE.LatheGeometry(pts, 16);
+      const bowlMat = new THREE.MeshStandardMaterial({ color: 0xd97d54, roughness: 0.42, flatShading: true });
+      const bowlMesh = new THREE.Mesh(bowlGeo, bowlMat);
+      bowlMesh.castShadow = true;
+      bowlMesh.receiveShadow = true;
+      bowlMesh.userData = { interactType: 'bowl' };
+      bowlGroup.add(bowlMesh);
+      worldRefs.interactiveObjects.push(bowlMesh);
+
+      // Seed pile mound inside bowl (scales down visibly as food depletes)
+      const moundGeo = new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52);
+      const moundMat = new THREE.MeshStandardMaterial({ color: 0xcaa464, roughness: 0.92, flatShading: true });
+      const seedMound = new THREE.Mesh(moundGeo, moundMat);
+      seedMound.position.y = 0.10;
+      seedMound.scale.set(1, 0.45, 1);
+      seedMound.receiveShadow = true;
+      seedMound.userData = { interactType: 'bowl' };
+      bowlGroup.add(seedMound);
+      worldRefs.seedMound = seedMound;
+      worldRefs.interactiveObjects.push(seedMound);
+
+      // Instanced individual seeds & pellets on top of mound
+      const seedCount = 70;
+      const seedGeo = new THREE.DodecahedronGeometry(0.055, 0);
+      const seedInstMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, flatShading: true });
+      const seedInst = new THREE.InstancedMesh(seedGeo, seedInstMat, seedCount);
+      seedInst.castShadow = true;
+      seedInst.userData = { interactType: 'bowl' };
+      const seedPalette = [
+        new THREE.Color(0x3a3632), // sunflower seed
+        new THREE.Color(0xebd29b), // oat
+        new THREE.Color(0x7fb069), // green pellet
+        new THREE.Color(0xe69c4c), // corn/carrot bit
+      ];
+      const sDummy = new THREE.Object3D();
+      for (let i = 0; i < seedCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * 0.46;
+        const sx = Math.cos(ang) * rad;
+        const sz = Math.sin(ang) * rad;
+        const dome = Math.sqrt(Math.max(0, 1 - (rad / 0.55) ** 2));
+        worldRefs.seedMatrixData.push({
+          x: sx,
+          z: sz,
+          dome,
+          rx: Math.random() * Math.PI,
+          ry: Math.random() * Math.PI,
+          sx: 0.8 + Math.random() * 0.7,
+          sy: 0.6 + Math.random() * 0.4,
+          sz: 1.0 + Math.random() * 0.8,
+        });
+        sDummy.position.set(sx, 0.11 + dome * 0.23, sz);
+        sDummy.rotation.set(0, Math.random() * Math.PI, 0);
+        sDummy.updateMatrix();
+        seedInst.setMatrixAt(i, sDummy.matrix);
+        seedInst.setColorAt(i, seedPalette[i % seedPalette.length]);
+      }
+      seedInst.instanceMatrix.needsUpdate = true;
+      if (seedInst.instanceColor) seedInst.instanceColor.needsUpdate = true;
+      bowlGroup.add(seedInst);
+      worldRefs.seedInstances = seedInst;
+      scene.add(bowlGroup);
+
+      // ---- WATER BOTTLE (Left Wall) ----
+      const bottleGroup = new THREE.Group();
+      bottleGroup.position.set(SIM.WATER_BOTTLE_POS.x, 0, SIM.WATER_BOTTLE_POS.z);
+
+      // Metal ring bracket
+      const bracket = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.032, 8, 16), frameMat);
+      bracket.rotation.x = Math.PI / 2;
+      bracket.position.y = 1.65;
+      bottleGroup.add(bracket);
+      const bracketArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.14), frameMat);
+      bracketArm.position.set(-0.48, 1.65, 0);
+      bottleGroup.add(bracketArm);
+
+      // Translucent Plastic Bottle Shell
+      const bottleShellMat = new THREE.MeshStandardMaterial({
+        color: 0xe6f6fc,
+        transparent: true,
+        opacity: 0.25,
+        roughness: 0.12,
+        metalness: 0.08,
+        depthWrite: false,
+      });
+      const bottleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.56, 14), bottleShellMat);
+      bottleBody.position.y = 1.68;
+      bottleBody.userData = { interactType: 'bottle' };
+      bottleGroup.add(bottleBody);
+      worldRefs.interactiveObjects.push(bottleBody);
+
+      // Dynamic Water Column (pivoted at bottom y = 0.94)
+      const waterGeo = new THREE.CylinderGeometry(0.34, 0.34, 1.42, 14);
+      waterGeo.translate(0, 0.71, 0);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x5cc5f2,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.15,
+        flatShading: true,
+      });
+      const waterCol = new THREE.Mesh(waterGeo, waterMat);
+      waterCol.position.y = 0.94;
+      waterCol.userData = { interactType: 'bottle' };
+      bottleGroup.add(waterCol);
+      worldRefs.waterColumn = waterCol;
+
+      // Crisp meniscus ring at top of water level
+      const meniscus = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.345, 0.345, 0.035, 14),
+        new THREE.MeshStandardMaterial({ color: 0xb7ecff, transparent: true, opacity: 0.9, roughness: 0.1 })
+      );
+      meniscus.position.y = 2.36;
+      bottleGroup.add(meniscus);
+      worldRefs.waterMeniscus = meniscus;
+
+      // Bottle top & bottom pastel rubber stopper + cap
+      const stopperMat = new THREE.MeshStandardMaterial({ color: 0x457b9d, roughness: 0.65, flatShading: true });
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.16, 14), stopperMat);
+      topCap.position.y = 2.50;
+      bottleGroup.add(topCap);
+      const botStopper = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.24, 0.24, 14), stopperMat);
+      botStopper.position.y = 0.84;
+      bottleGroup.add(botStopper);
+
+      // Angled metal sipper tube + tiny silver ball
+      const sipper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.72, 8), frameMat);
+      sipper.position.set(0.24, 0.64, 0);
+      sipper.rotation.z = 0.98;
+      sipper.castShadow = true;
+      bottleGroup.add(sipper);
+
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf4f6f8, metalness: 0.85, roughness: 0.15 }));
+      ball.position.set(0.54, 0.45, 0);
+      bottleGroup.add(ball);
+      worldRefs.sipperBall = ball;
+
+      // Water bubbles pool inside bottle
+      const bubbleMat = new THREE.MeshStandardMaterial({ color: 0xe6faff, transparent: true, opacity: 0.8 });
+      for (let i = 0; i < 6; i++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.04 + (i % 2) * 0.02, 6, 6), bubbleMat);
+        b.visible = false;
+        bottleGroup.add(b);
+        worldRefs.bubbles.push({ mesh: b, active: false, y: 0, speed: 0.9 });
+      }
+      scene.add(bottleGroup);
+
+      // ---- LOFT PLATFORM + NOTCHED RAMP + CURVED SLIDE (Right Side) ----
+      const loftGroup = new THREE.Group();
+      const loftMat = new THREE.MeshStandardMaterial({ color: 0xdab684, roughness: 0.78, flatShading: true });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xc29763, roughness: 0.8, flatShading: true });
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.14, 2.75), loftMat);
+      deck.position.set(3.72, 1.54, -1.62);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      loftGroup.add(deck);
+
+      // 4 legs
+      for (const [lx, lz] of [[2.45, -2.85], [4.95, -2.85], [2.45, -0.35], [4.95, -0.35]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.56, 0.14), railMat);
+        leg.position.set(lx, 0.76, lz);
+        leg.castShadow = true;
+        loftGroup.add(leg);
+      }
+
+      // Loft safety rails (left, back, right & small divider between ramp & slide)
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 2.7), railMat);
+      sideRail.position.set(2.38, 1.74, -1.62);
+      sideRail.castShadow = true;
+      loftGroup.add(sideRail);
+      const backRail = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.28, 0.08), railMat);
+      backRail.position.set(3.72, 1.74, -2.96);
+      backRail.castShadow = true;
+      loftGroup.add(backRail);
+      const rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 2.7), railMat);
+      rightRail.position.set(5.05, 1.74, -1.62);
+      rightRail.castShadow = true;
+      loftGroup.add(rightRail);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 0.08), railMat);
+      midRail.position.set(3.62, 1.74, -0.28);
+      loftGroup.add(midRail);
+
+      // Notched Wooden Ramp (from (2.85, 0, 1.82) up to (2.85, 1.62, -0.25))
+      const rampVec = new THREE.Vector3().subVectors(SIM.RAMP_TOP, SIM.RAMP_BOTTOM);
+      const rampLen = rampVec.length();
+      const rampAngle = Math.atan2(rampVec.y, -rampVec.z);
+      const rampGroup = new THREE.Group();
+      rampGroup.position.copy(SIM.RAMP_BOTTOM).lerp(SIM.RAMP_TOP, 0.5);
+      rampGroup.rotation.x = rampAngle;
+      const rampPlank = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.1, rampLen), loftMat);
+      rampPlank.castShadow = true;
+      rampPlank.receiveShadow = true;
+      rampGroup.add(rampPlank);
+      for (let t = -0.44; t <= 0.44; t += 0.11) {
+        const rung = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.05, 0.05), railMat);
+        rung.position.set(0, 0.06, t * rampLen);
+        rampGroup.add(rung);
+      }
+      loftGroup.add(rampGroup);
+
+      // Smooth Curved Slide Chute (coral terracotta plastic/enamel)
+      const slideCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.35, 1.56, -0.25),
+        new THREE.Vector3(4.35, 1.32, 0.45),
+        new THREE.Vector3(4.35, 0.55, 1.45),
+        new THREE.Vector3(4.35, 0.12, 2.38),
+      ]);
+      const slideMat = new THREE.MeshStandardMaterial({ color: 0xe37c62, roughness: 0.36, flatShading: true });
+      const slideSideMat = new THREE.MeshStandardMaterial({ color: 0xf4a88e, roughness: 0.42, flatShading: true });
+
+      const segments = 16;
+      const ptsSlide = slideCurve.getPoints(segments);
+      for (let i = 0; i < segments; i++) {
+        const a = ptsSlide[i];
+        const b = ptsSlide[i + 1];
+        const mid = a.clone().lerp(b, 0.5);
+        const segLen = a.distanceTo(b) + 0.04;
+        const slope = Math.atan2(b.y - a.y, b.z - a.z);
+        const seg = new THREE.Group();
+        seg.position.copy(mid);
+        seg.rotation.x = -slope;
+
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, segLen), slideMat);
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        seg.add(bed);
+        for (const sx of [-0.34, 0.34]) {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, segLen), slideSideMat);
+          wall.position.set(sx, 0.09, 0);
+          wall.castShadow = true;
+          seg.add(wall);
+        }
+        loftGroup.add(seg);
+      }
+      scene.add(loftGroup);
+
+      // ---- WOODEN CHEW TUNNEL (Front-Center) ----
+      const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x8f6646, roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
+      const tunnelGeo = new THREE.CylinderGeometry(0.46, 0.46, 1.28, 10, 1, true, -Math.PI / 2, Math.PI);
+      tunnelGeo.rotateX(-Math.PI / 2);
+      const tunnel = new THREE.Mesh(tunnelGeo, tunnelMat);
+      tunnel.rotation.y = Math.PI / 2;
+      tunnel.position.set(-0.7, 0.0, 1.25);
+      tunnel.castShadow = true;
+      tunnel.receiveShadow = true;
+      scene.add(tunnel);
+
+      // Cute wooden apple chew block near center-right
+      const chewToy = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0x8db57a, roughness: 0.78, flatShading: true }));
+      chewToy.position.set(1.25, 0.16, 1.95);
+      chewToy.castShadow = true;
+      scene.add(chewToy);
+    }
+
+    // =========================================================================
+    // 6. HAMSTER 3D MESH & EXPRESSIVE RIG
+    // =========================================================================
+    function createHamsterRig(coat, isBaby = false) {
+      const root = new THREE.Group();
+
+      // Ground selection ring
+      const ringGeo = new THREE.RingGeometry(0.42, 0.52, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf0a84b, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = 0.03;
+      root.add(ring);
+
+      const rig = new THREE.Group();
+      root.add(rig);
+
+      const furMat = new THREE.MeshStandardMaterial({ color: coat.body, roughness: 0.85, flatShading: true });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: coat.belly, roughness: 0.88, flatShading: true });
+      const patchMat = new THREE.MeshStandardMaterial({ color: coat.patch, roughness: 0.85, flatShading: true });
+      const earMat = new THREE.MeshStandardMaterial({ color: coat.ear, roughness: 0.75, flatShading: true });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x161218, roughness: 0.12, metalness: 0.15 });
+      const pawMat = new THREE.MeshStandardMaterial({ color: 0xf2bbb0, roughness: 0.72, flatShading: true });
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0xeb8d91, roughness: 0.55, flatShading: true });
+
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.y = 0.25;
+      rig.add(bodyPivot);
+
+      // Plump pear-shaped body (oriented +Z forward!)
+      const bodyGeo = new THREE.IcosahedronGeometry(0.28, 1);
+      const bodyMesh = new THREE.Mesh(bodyGeo, furMat);
+      bodyMesh.scale.set(1.06, 0.92, 1.32);
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      bodyPivot.add(bodyMesh);
+
+      // Soft belly patch
+      const belly = new THREE.Mesh(new THREE.IcosahedronGeometry(0.23, 1), bellyMat);
+      belly.scale.set(0.95, 0.65, 1.22);
+      belly.position.set(0, -0.09, 0.03);
+      bodyPivot.add(belly);
+
+      // Coat pattern details
+      if (coat.pattern === 'band') {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.295, 0.22, 10), patchMat);
+        band.rotation.x = Math.PI / 2;
+        band.scale.set(1.03, 1, 0.93);
+        band.position.z = 0.03;
+        bodyPivot.add(band);
+      } else if (coat.pattern === 'saddle') {
+        const saddle = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), patchMat);
+        saddle.scale.set(0.92, 0.65, 1.05);
+        saddle.position.set(0, 0.11, -0.05);
+        bodyPivot.add(saddle);
+      } else if (coat.pattern === 'stripe') {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.54), patchMat);
+        stripe.position.set(0, 0.24, -0.02);
+        bodyPivot.add(stripe);
+      } else if (coat.pattern === 'spots') {
+        const sp1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), patchMat);
+        sp1.position.set(0.14, 0.12, -0.1);
+        bodyPivot.add(sp1);
+        const sp2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), patchMat);
+        sp2.position.set(-0.15, 0.10, 0.08);
+        bodyPivot.add(sp2);
+      }
+
+      // Stubby bobtail
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), bellyMat);
+      tail.position.set(0, 0.04, -0.37);
+      bodyPivot.add(tail);
+
+      // Head Group
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.11, 0.27);
+      bodyPivot.add(headGroup);
+
+      const headMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), furMat);
+      headMesh.scale.set(1.08, 0.96, 1.02);
+      headMesh.castShadow = true;
+      headGroup.add(headMesh);
+
+      // Expandable Cheek Pouches!
+      const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), bellyMat);
+      cheekL.position.set(0.15, -0.04, 0.08);
+      headGroup.add(cheekL);
+      const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), bellyMat);
+      cheekR.position.set(-0.15, -0.04, 0.08);
+      headGroup.add(cheekR);
+
+      // Ears
+      const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 8), earMat);
+      earL.position.set(0.14, 0.18, -0.02);
+      earL.rotation.set(0.3, 0.35, -0.55);
+      headGroup.add(earL);
+      const earR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 8), earMat);
+      earR.position.set(-0.14, 0.18, -0.02);
+      earR.rotation.set(0.3, -0.35, 0.55);
+      headGroup.add(earR);
+
+      // Eyes + Glints
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), eyeMat);
+      eyeL.position.set(0.105, 0.055, 0.185);
+      headGroup.add(eyeL);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), eyeMat);
+      eyeR.position.set(-0.105, 0.055, 0.185);
+      headGroup.add(eyeR);
+
+      // Pink Nose
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), noseMat);
+      nose.position.set(0, -0.01, 0.225);
+      headGroup.add(nose);
+
+      // 4 Paws
+      const pawGeo = new THREE.BoxGeometry(0.075, 0.06, 0.11);
+      const pawFL = new THREE.Mesh(pawGeo, pawMat);
+      pawFL.position.set(0.14, 0.04, 0.18);
+      rig.add(pawFL);
+      const pawFR = new THREE.Mesh(pawGeo, pawMat);
+      pawFR.position.set(-0.14, 0.04, 0.18);
+      rig.add(pawFR);
+      const pawBL = new THREE.Mesh(pawGeo, pawMat);
+      pawBL.position.set(0.16, 0.04, -0.18);
+      rig.add(pawBL);
+      const pawBR = new THREE.Mesh(pawGeo, pawMat);
+      pawBR.position.set(-0.16, 0.04, -0.18);
+      rig.add(pawBR);
+
+      // Elder brow highlight (shown when old)
+      const elderCrown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.9, flatShading: true }));
+      elderCrown.scale.set(1.4, 0.35, 1.0);
+      elderCrown.position.set(0, 0.19, 0.02);
+      elderCrown.visible = false;
+      headGroup.add(elderCrown);
+
+      // Invisible larger click hitbox so clicking fast hamsters is effortless
+      const hitbox = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 8, 6),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitbox.position.y = 0.28;
+      root.add(hitbox);
+
+      return {
+        root,
+        rig,
+        ring,
+        ringMat,
+        bodyPivot,
+        headGroup,
+        cheekL,
+        cheekR,
+        earL,
+        earR,
+        eyeL,
+        eyeR,
+        pawFL,
+        pawFR,
+        pawBL,
+        pawBR,
+        elderCrown,
+        furMat,
+        hitbox,
+      };
+    }
+
+    // =========================================================================
+    // 7. PARTICLE SYSTEM (Zzz, Hearts, Bedding Flakes, Food Cascade, Soul Wisps)
+    // =========================================================================
+    const fxGroup = new THREE.Group();
+    scene.add(fxGroup);
+
+    function spawnFxParticle(type, pos, opts = {}) {
+      let mesh;
+      if (type === 'heart') {
+        const geo = new THREE.OctahedronGeometry(0.08, 0);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff7a93, transparent: true, opacity: 0.95 });
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.scale.set(1.1, 1.2, 0.5);
+      } else if (type === 'zzz') {
+        const geo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xc8d8ff, transparent: true, opacity: 0.85 });
+        mesh = new THREE.Mesh(geo, mat);
+      } else if (type === 'seed') {
+        const geo = new THREE.DodecahedronGeometry(0.05, 0);
+        const mat = new THREE.MeshStandardMaterial({ color: opts.color || 0xe6b55c, roughness: 0.7 });
+        mesh = new THREE.Mesh(geo, mat);
+      } else if (type === 'chip') {
+        const geo = new THREE.BoxGeometry(0.11, 0.025, 0.06);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xebd7b2, roughness: 0.9 });
+        mesh = new THREE.Mesh(geo, mat);
+      } else if (type === 'soul') {
+        const geo = new THREE.SphereGeometry(0.14, 8, 8);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffe4aa, transparent: true, opacity: 0.9 });
+        mesh = new THREE.Mesh(geo, mat);
+      } else {
+        const geo = new THREE.SphereGeometry(0.045, 6, 6);
+        const mat = new THREE.MeshBasicMaterial({ color: opts.color || 0x8ce0ff, transparent: true, opacity: 0.9 });
+        mesh = new THREE.Mesh(geo, mat);
+      }
+      mesh.position.copy(pos);
+      fxGroup.add(mesh);
+      worldRefs.particles.push({
+        type,
+        mesh,
+        vel: opts.vel || new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.75 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4),
+        gravity: opts.gravity ?? 0,
+        life: 0,
+        maxLife: opts.maxLife || 1.2,
+      });
+    }
+
+    function updateParticles(dt) {
+      for (let i = worldRefs.particles.length - 1; i >= 0; i--) {
+        const p = worldRefs.particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          fxGroup.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          p.mesh.material.dispose();
+          worldRefs.particles.splice(i, 1);
+          continue;
+        }
+        p.vel.y -= p.gravity * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.type === 'chip' || p.type === 'seed') {
+          p.mesh.rotation.x += dt * 6;
+          p.mesh.rotation.y += dt * 4;
+        }
+        if (p.mesh.material.transparent) {
+          p.mesh.material.opacity = Math.max(0, 1 - p.life / p.maxLife);
+        }
+      }
+      // Bubbles inside water bottle
+      for (const b of worldRefs.bubbles) {
+        if (!b.active) continue;
+        b.y += b.speed * dt;
+        const maxWaterY = 0.94 + Math.max(0.05, colony.waterLevel) * 1.40;
+        if (b.y >= maxWaterY) {
+          b.active = false;
+          b.mesh.visible = false;
+        } else {
+          b.mesh.position.y = b.y;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. HAMSTER AGENT & COLONY ECOLOGY MANAGER
+    // =========================================================================
+    const navGrid = new NavGrid();
+
+    class HamsterAgent {
+      constructor(opts) {
+        this.id = opts.id;
+        this.name = opts.name;
+        this.sex = opts.sex; // 'F' | 'M'
+        this.generation = opts.generation;
+        this.parentsLabel = opts.parentsLabel || 'Founder';
+        this.coat = opts.coat;
+        this.personality = opts.personality;
+        this.ageDays = opts.ageDays;
+        this.maxAgeDays = opts.maxAgeDays ?? (17.5 + Math.random() * 5.5);
+        this.alive = true;
+
+        // Needs (0..100, 100 = completely satisfied)
+        this.needs = {
+          hunger: opts.hunger ?? (72 + Math.random() * 20),
+          thirst: opts.thirst ?? (74 + Math.random() * 20),
+          energy: opts.energy ?? (75 + Math.random() * 20),
+          social: opts.social ?? (65 + Math.random() * 25),
+          fun: opts.fun ?? (65 + Math.random() * 25),
+        };
+
+        this.cheekPouch = 0; // 0..1 visual fullness
+        this.breedCooldownDays = opts.breedCooldownDays ?? 1.8;
+        this.pregnantTimer = 0;
+        this.pregnantWith = null;
+        this.wheelMeters = 0;
+
+        this.pos = opts.pos.clone();
+        this.yaw = Math.random() * Math.PI * 2;
+        this.state = 'IDLE';
+        this.activityText = 'Sniffing fresh bedding';
+        this.path = [];
+        this.stateTimer = 0;
+        this.animPhase = Math.random() * Math.PI * 2;
+        this.blinkTimer = 2 + Math.random() * 4;
+        this.socialPartnerId = null;
+        this.subPhase = 0;
+        this.lastProgressPos = this.pos.clone();
+        this.stuckClock = 0;
+        this.targetPoint = null;
+        this.onFloor = true;
+        this.gaitSpeed = 0;
+
+        this.rig = createHamsterRig(this.coat, this.ageDays < 2.5);
+        this.rig.hitbox.userData = { interactType: 'hamster', hamsterId: this.id };
+        worldRefs.interactiveObjects.push(this.rig.hitbox);
+        scene.add(this.rig.root);
+        this.syncScaleByAge();
+        this.rig.root.position.copy(this.pos);
+      }
+
+      getLifeStage() {
+        if (this.ageDays < 2.5) return 'Pup';
+        if (this.ageDays < 6.0) return 'Juvenile';
+        if (this.ageDays < 15.5) return 'Adult';
+        return 'Elder';
+      }
+
+      syncScaleByAge() {
+        let s = 1.0;
+        if (this.ageDays < 2.5) {
+          s = 0.56 + (this.ageDays / 2.5) * 0.22;
+        } else if (this.ageDays < 6.0) {
+          s = 0.78 + ((this.ageDays - 2.5) / 3.5) * 0.22;
+        } else if (this.ageDays >= 15.5) {
+          s = 1.03;
+          this.rig.elderCrown.visible = true;
+        }
+        this.rig.rig.scale.setScalar(s);
+      }
+
+      getMoveSpeed() {
+        const stage = this.getLifeStage();
+        let base = 1.85;
+        if (stage === 'Pup') base = 1.25;
+        else if (stage === 'Juvenile') base = 2.05;
+        else if (stage === 'Elder') base = 1.38;
+        if (this.needs.energy < 22) base *= 0.82;
+        return base;
+      }
+
+      releaseLocks() {
+        if (colony.wheelOccupantId === this.id) {
+          colony.wheelOccupantId = null;
+        }
+        if (this.socialPartnerId !== null) {
+          const other = colony.getById(this.socialPartnerId);
+          if (other && other.socialPartnerId === this.id) {
+            other.socialPartnerId = null;
+          }
+          this.socialPartnerId = null;
+        }
+      }
+
+      beginPathTo(goalVec, nextState, label) {
+        this.releaseLocks();
+        this.state = nextState;
+        this.activityText = label;
+        this.targetPoint = goalVec.clone();
+        this.path = navGrid.findPath(this.pos, goalVec);
+        this.stateTimer = 0;
+        this.subPhase = 0;
+        this.stuckClock = 0;
+        this.lastProgressPos.copy(this.pos);
+      }
+
+      chooseNextBehavior() {
+        this.releaseLocks();
+        const stage = this.getLifeStage();
+        const isNight = colony.isNightOrDusk();
+        const p = this.personality;
+
+        // Emergency survival overrides so hamsters naturally keep themselves healthy
+        if (this.needs.hunger < 26 && colony.foodLevel > 0.001) {
+          return this.goEat();
+        }
+        if (this.needs.thirst < 26 && colony.waterLevel > 0.001) {
+          return this.goDrink();
+        }
+        if (this.needs.energy < 18) {
+          return this.goSleep(true);
+        }
+
+        // Treats on floor get high curiosity priority!
+        if (worldRefs.treats.length > 0 && this.needs.hunger < 88 && Math.random() < 0.65) {
+          const treat = worldRefs.treats[0];
+          this.beginPathTo(treat.pos, 'GO_TREAT', 'Dashing toward a sunflower treat!');
+          return;
+        }
+
+        // Utility scores
+        const options = [];
+
+        // Eat
+        if (colony.foodLevel > 0.001) {
+          const hungerUrgency = Math.pow(Math.max(0, 100 - this.needs.hunger) / 100, 1.35) * 115 * p.eatMult;
+          options.push({ key: 'eat', score: hungerUrgency + (this.needs.hunger < 60 ? 15 : 0) });
+        }
+
+        // Drink
+        if (colony.waterLevel > 0.001) {
+          const thirstUrgency = Math.pow(Math.max(0, 100 - this.needs.thirst) / 100, 1.35) * 115;
+          options.push({ key: 'drink', score: thirstUrgency + (this.needs.thirst < 60 ? 15 : 0) });
+        }
+
+        // Sleep (slightly higher desire at midday, lower at crepuscular/night!)
+        if (this.needs.energy < 78 || stage === 'Pup') {
+          const circadianSleepBias = isNight ? 0.72 : 1.18;
+          const babySleepBoost = stage === 'Pup' ? 28 : 0;
+          const sleepScore =
+            Math.pow(Math.max(0, 100 - this.needs.energy) / 100, 1.25) * 105 * p.sleepMult * circadianSleepBias +
+            babySleepBoost;
+          options.push({ key: 'sleep', score: sleepScore });
+        }
+
+        // Wheel (ONLY if unoccupied AND not a tiny pup!)
+        if (colony.wheelOccupantId === null && stage !== 'Pup' && this.needs.energy > 30) {
+          const funDrive = (100 - this.needs.fun) * 0.95 + (isNight ? 24 : 8);
+          options.push({ key: 'wheel', score: funDrive * p.wheelMult });
+        }
+
+        // Slide (climb ramp -> loft -> slide!)
+        if (stage !== 'Pup' && this.needs.energy > 32) {
+          const slideScore = ((100 - this.needs.fun) * 0.72 + (stage === 'Juvenile' ? 26 : 12)) * p.slideMult;
+          options.push({ key: 'slide', score: slideScore });
+        }
+
+        // Socialize (find another awake idle/exploring hamster!)
+        const partner = colony.findSocialPartner(this);
+        if (partner && this.needs.energy > 28) {
+          let socScore = (100 - this.needs.social) * 0.98 * p.socialMult + 14;
+          const canCourt =
+            stage === 'Adult' &&
+            this.breedCooldownDays <= 0 &&
+            this.pregnantTimer <= 0 &&
+            colony.hamsters.length < SIM.MAX_POP &&
+            partner.getLifeStage() === 'Adult' &&
+            partner.sex !== this.sex &&
+            partner.breedCooldownDays <= 0;
+          if (canCourt) {
+            socScore += colony.hamsters.length <= 5 ? 58 : 26;
+          }
+          options.push({ key: 'social', score: socScore, partner });
+        }
+
+        // Groom / Dig / Tunnel / Explore (baseline living flavor)
+        options.push({ key: 'groom', score: 16 + Math.random() * 14 });
+        options.push({ key: 'dig', score: 14 + Math.random() * 14 });
+        options.push({ key: 'explore', score: 20 + Math.random() * 16 });
+        if (stage !== 'Pup') options.push({ key: 'tunnel', score: 14 + Math.random() * 14 });
+
+        // Pick among top 2 weighted randomly for organic variety
+        options.sort((a, b) => b.score - a.score);
+        const top = options.slice(0, Math.min(2, options.length));
+        const totalW = top.reduce((s, o) => s + Math.max(1, o.score), 0);
+        let r = Math.random() * totalW;
+        let chosen = top[0];
+        for (const o of top) {
+          r -= Math.max(1, o.score);
+          if (r <= 0) {
+            chosen = o;
+            break;
+          }
+        }
+
+        switch (chosen.key) {
+          case 'eat': return this.goEat();
+          case 'drink': return this.goDrink();
+          case 'sleep': return this.goSleep(false);
+          case 'wheel': return this.goWheel();
+          case 'slide': return this.goSlide();
+          case 'social': return this.goSocial(chosen.partner);
+          case 'groom':
+            this.state = 'GROOMING';
+            this.stateTimer = 2.6 + Math.random() * 1.8;
+            this.activityText = 'Grooming whiskers & paws';
+            return;
+          case 'dig': {
+            const pDig = navGrid.sampleFreeFloorPoint();
+            this.beginPathTo(pDig, 'GO_DIG', 'Looking for a cozy digging spot');
+            return;
+          }
+          case 'tunnel': {
+            const sideA = Math.random() < 0.5;
+            this.beginPathTo(sideA ? SIM.TUNNEL_ENTRY_A : SIM.TUNNEL_ENTRY_B, 'GO_TUNNEL', 'Trotting to the log tunnel');
+            this.subPhase = sideA ? 0 : 1;
+            return;
+          }
+          default: {
+            const pt = navGrid.sampleFreeFloorPoint();
+            this.beginPathTo(pt, 'EXPLORE', 'Patrolling the habitat');
+          }
+        }
+      }
+
+      goEat() {
+        const ang = (Math.random() - 0.5) * Math.PI * 1.6;
+        const pt = new THREE.Vector3(
+          SIM.BOWL_POS.x + Math.cos(ang) * 0.98,
+          0,
+          SIM.BOWL_POS.z + Math.sin(ang) * 0.98
+        );
+        this.beginPathTo(pt, 'GO_EAT', 'Heading to the food bowl');
+      }
+
+      goDrink() {
+        const pt = SIM.WATER_DRINK_POS.clone();
+        pt.z += (Math.random() - 0.5) * 0.25;
+        this.beginPathTo(pt, 'GO_DRINK', 'Walking to the water bottle');
+      }
+
+      goSleep(urgent) {
+        const preferHouse = urgent || Math.random() < 0.72 || this.getLifeStage() === 'Pup';
+        if (preferHouse) {
+          this.beginPathTo(SIM.HOUSE_DOOR, 'GO_HOUSE', 'Heading into the wooden house to sleep');
+        } else {
+          const spot = navGrid.sampleFreeFloorPoint();
+          this.beginPathTo(spot, 'GO_NAP_FLOOR', 'Finding a soft bedding corner to nap');
+        }
+      }
+
+      goWheel() {
+        // Reserve wheel immediately? Wait: reserve only if close OR reserve on arrival!
+        // Reserving on arrival avoids blocking wheel while walking across cage, AND double-checking on arrival guarantees strict one-at-a-time!
+        this.beginPathTo(SIM.WHEEL_ENTRY, 'GO_WHEEL', 'Trotting over to the running wheel');
+      }
+
+      goSlide() {
+        this.beginPathTo(SIM.RAMP_BOTTOM, 'GO_RAMP', 'Heading to the loft ramp');
+      }
+
+      goSocial(partner) {
+        if (!partner || !partner.alive) return this.chooseNextBehavior();
+        const mid = this.pos.clone().lerp(partner.pos, 0.55);
+        navGrid.clampAndResolve(mid);
+        this.beginPathTo(mid, 'GO_SOCIAL', `Going to chat with ${partner.name}`);
+        this.socialPartnerId = partner.id;
+      }
+
+      followFloorPath(dt, arriveDist = 0.22) {
+        if (this.path.length === 0) {
+          if (this.targetPoint) {
+            const d = Math.hypot(this.targetPoint.x - this.pos.x, this.targetPoint.z - this.pos.z);
+            if (d <= arriveDist) return true;
+            this.path.push(this.targetPoint.clone());
+          } else {
+            return true;
+          }
+        }
+
+        const wp = this.path[0];
+        const dx = wp.x - this.pos.x;
+        const dz = wp.z - this.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= arriveDist) {
+          this.path.shift();
+          if (this.path.length === 0) return true;
+          return false;
+        }
+
+        // Steering direction + gentle separation from other floor hamsters
+        let vx = dx / dist;
+        let vz = dz / dist;
+        for (const other of colony.hamsters) {
+          if (other.id === this.id || !other.alive || !other.onFloor) continue;
+          const ox = this.pos.x - other.pos.x;
+          const oz = this.pos.z - other.pos.z;
+          const od = Math.hypot(ox, oz);
+          if (od < 0.52 && od > 0.001) {
+            const push = (0.52 - od) / 0.52;
+            vx += (ox / od) * push * 0.65;
+            vz += (oz / od) * push * 0.65;
+          }
+        }
+        const vLen = Math.hypot(vx, vz) || 1;
+        vx /= vLen;
+        vz /= vLen;
+
+        const speed = this.getMoveSpeed();
+        const step = Math.min(dist, speed * dt);
+        this.pos.x += vx * step;
+        this.pos.z += vz * step;
+        navGrid.clampAndResolve(this.pos);
+        this.pos.y = beddingHeight(this.pos.x, this.pos.z);
+        this.gaitSpeed = speed;
+
+        const targetYaw = Math.atan2(vx, vz);
+        this.yaw = lerpAngle(this.yaw, targetYaw, Math.min(1, dt * 10));
+
+        // Stuck detection
+        this.stuckClock += dt;
+        if (this.stuckClock > 3.2) {
+          const moved = this.pos.distanceTo(this.lastProgressPos);
+          if (moved < 0.16) {
+            return 'STUCK';
+          }
+          this.lastProgressPos.copy(this.pos);
+          this.stuckClock = 0;
+        }
+        return false;
+      }
+
+      update(dtSim, dtReal) {
+        if (!this.alive) return;
+
+        // Age & Lifecycle
+        const dDays = dtSim / SIM.SECONDS_PER_DAY;
+        const prevStage = this.getLifeStage();
+        this.ageDays += dDays;
+        if (this.breedCooldownDays > 0) this.breedCooldownDays = Math.max(0, this.breedCooldownDays - dDays);
+
+        const newStage = this.getLifeStage();
+        if (prevStage !== newStage) {
+          this.syncScaleByAge();
+          if (newStage === 'Adult') {
+            colony.addLog(`${this.name} grew into an adult`, 'info');
+          }
+        } else if (this.ageDays < 6.0) {
+          this.syncScaleByAge();
+        }
+
+        // Gestation timer
+        if (this.pregnantTimer > 0) {
+          this.pregnantTimer -= dDays;
+          if (this.pregnantTimer <= 0) {
+            colony.deliverLitter(this);
+          }
+        }
+
+        // Natural Death Check (Old Age)
+        if (this.ageDays >= this.maxAgeDays) {
+          colony.handleNaturalDeath(this);
+          return;
+        }
+
+        // Need decay rates (balanced to produce lively eating/drinking/sleeping cycles)
+        const stageFactor = newStage === 'Pup' ? 0.72 : newStage === 'Elder' ? 1.08 : 1.0;
+        this.needs.hunger = Math.max(0, this.needs.hunger - dDays * 46 * stageFactor);
+        this.needs.thirst = Math.max(0, this.needs.thirst - dDays * 52 * stageFactor);
+        this.needs.energy = Math.max(0, this.needs.energy - dDays * (this.state === 'RUNNING_WHEEL' ? 68 : 34));
+        this.needs.social = Math.max(0, this.needs.social - dDays * 28);
+        this.needs.fun = Math.max(0, this.needs.fun - dDays * 34);
+
+        // Cheek pouch slowly empties when resting
+        if (this.state !== 'EATING' && this.cheekPouch > 0) {
+          this.cheekPouch = Math.max(0, this.cheekPouch - dtSim * 0.08);
+        }
+
+        this.gaitSpeed = 0;
+        this.stateTimer += dtSim;
+
+        // ---- STATE MACHINE ----
+        switch (this.state) {
+          case 'IDLE': {
+            if (this.stateTimer >= 0.4) this.chooseNextBehavior();
+            break;
+          }
+          case 'EXPLORE': {
+            const res = this.followFloorPath(dtSim);
+            if (res === true || res === 'STUCK' || this.stateTimer > 12) {
+              this.state = 'IDLE';
+              this.stateTimer = 0;
+            }
+            break;
+          }
+          case 'GO_EAT': {
+            const res = this.followFloorPath(dtSim, 0.25);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              if (colony.foodLevel <= 0.001) {
+                this.activityText = 'Sniffing empty food bowl!';
+                this.state = 'IDLE';
+                this.stateTimer = -0.8;
+              } else {
+                this.state = 'EATING';
+                this.stateTimer = 0;
+                this.activityText = 'Nibbling seeds at the bowl';
+              }
+            }
+            break;
+          }
+          case 'EATING': {
+            const toBowl = Math.atan2(SIM.BOWL_POS.x - this.pos.x, SIM.BOWL_POS.z - this.pos.z);
+            this.yaw = lerpAngle(this.yaw, toBowl, Math.min(1, dtSim * 10));
+            if (colony.foodLevel <= 0.001 || this.needs.hunger >= 97 || this.stateTimer > 6.5) {
+              this.chooseNextBehavior();
+              break;
+            }
+            // Eat seeds visibly!
+            this.needs.hunger = Math.min(100, this.needs.hunger + dtSim * 18);
+            this.cheekPouch = Math.min(1, this.cheekPouch + dtSim * 0.4);
+            colony.consumeFood(dtSim * 0.022);
+            break;
+          }
+          case 'GO_DRINK': {
+            const res = this.followFloorPath(dtSim, 0.24);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              if (colony.waterLevel <= 0.001) {
+                this.activityText = 'Tapping dry water nozzle...';
+                this.state = 'IDLE';
+                this.stateTimer = -0.8;
+              } else {
+                this.state = 'DRINKING';
+                this.stateTimer = 0;
+                this.activityText = 'Sipping from water bottle';
+                audio.playBloop();
+              }
+            }
+            break;
+          }
+          case 'DRINKING': {
+            const toNozzle = Math.atan2(-4.42 - this.pos.x, SIM.WATER_BOTTLE_POS.z - this.pos.z);
+            this.yaw = lerpAngle(this.yaw, toNozzle, Math.min(1, dtSim * 12));
+            if (colony.waterLevel <= 0.001 || this.needs.thirst >= 97 || this.stateTimer > 5.0) {
+              this.chooseNextBehavior();
+              break;
+            }
+            this.needs.thirst = Math.min(100, this.needs.thirst + dtSim * 22);
+            colony.consumeWater(dtSim * 0.024);
+            // Trigger rising bubble inside bottle
+            if (Math.random() < dtReal * 2.8) {
+              const b = worldRefs.bubbles.find((x) => !x.active);
+              if (b) {
+                b.active = true;
+                b.y = 0.96;
+                b.mesh.position.set((Math.random() - 0.5) * 0.25, b.y, (Math.random() - 0.5) * 0.25);
+                b.mesh.visible = true;
+              }
+            }
+            if (worldRefs.sipperBall) {
+              worldRefs.sipperBall.position.y = 0.45 + Math.sin(this.stateTimer * 18) * 0.018;
+            }
+            break;
+          }
+          case 'GO_HOUSE': {
+            const res = this.followFloorPath(dtSim, 0.26);
+            if (res === 'STUCK') { this.goSleep(false); break; }
+            if (res === true) {
+              const slotIdx = colony.claimHouseSlot(this.id);
+              this.targetPoint = SIM.HOUSE_SLOTS[slotIdx].clone();
+              this.state = 'ENTER_HOUSE';
+              this.stateTimer = 0;
+              this.onFloor = false;
+              this.activityText = 'Snuggling into the house';
+            }
+            break;
+          }
+          case 'ENTER_HOUSE': {
+            const dx = this.targetPoint.x - this.pos.x;
+            const dz = this.targetPoint.z - this.pos.z;
+            const d = Math.hypot(dx, dz);
+            if (d < 0.08) {
+              this.state = 'SLEEPING_HOUSE';
+              this.stateTimer = 0;
+              this.activityText = 'Fast asleep inside the house';
+            } else {
+              const sp = this.getMoveSpeed() * 0.85;
+              const step = Math.min(d, sp * dtSim);
+              this.pos.x += (dx / d) * step;
+              this.pos.z += (dz / d) * step;
+              this.pos.y = 0.05;
+              this.gaitSpeed = sp;
+              this.yaw = lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dtSim * 10));
+            }
+            break;
+          }
+          case 'SLEEPING_HOUSE': {
+            this.needs.energy = Math.min(100, this.needs.energy + dtSim * 16);
+            if (Math.random() < dtReal * 0.7) {
+              spawnFxParticle('zzz', new THREE.Vector3(this.pos.x, 0.65, this.pos.z), {
+                vel: new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.55, (Math.random() - 0.5) * 0.15),
+                maxLife: 1.5,
+              });
+            }
+            const urgentFood = this.needs.hunger < 20 && colony.foodLevel > 0.02;
+            const urgentWater = this.needs.thirst < 20 && colony.waterLevel > 0.02;
+            if (this.needs.energy >= 96 || urgentFood || urgentWater || this.stateTimer > 16) {
+              this.state = 'EXIT_HOUSE';
+              this.stateTimer = 0;
+              this.activityText = 'Waking up from a cozy nap';
+            }
+            break;
+          }
+          case 'EXIT_HOUSE': {
+            const dx = SIM.HOUSE_DOOR.x - this.pos.x;
+            const dz = SIM.HOUSE_DOOR.z - this.pos.z;
+            const d = Math.hypot(dx, dz);
+            if (d < 0.14) {
+              this.onFloor = true;
+              this.chooseNextBehavior();
+            } else {
+              const sp = this.getMoveSpeed() * 0.9;
+              const step = Math.min(d, sp * dtSim);
+              this.pos.x += (dx / d) * step;
+              this.pos.z += (dz / d) * step;
+              this.pos.y = 0.05;
+              this.gaitSpeed = sp;
+              this.yaw = lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dtSim * 10));
+            }
+            break;
+          }
+          case 'GO_NAP_FLOOR': {
+            const res = this.followFloorPath(dtSim, 0.25);
+            if (res === 'STUCK') { this.state = 'SLEEPING_FLOOR'; this.stateTimer = 0; break; }
+            if (res === true) {
+              this.state = 'SLEEPING_FLOOR';
+              this.stateTimer = 0;
+              this.activityText = 'Curled up napping in the bedding';
+            }
+            break;
+          }
+          case 'SLEEPING_FLOOR': {
+            this.needs.energy = Math.min(100, this.needs.energy + dtSim * 14);
+            if (Math.random() < dtReal * 0.6) {
+              spawnFxParticle('zzz', new THREE.Vector3(this.pos.x, this.pos.y + 0.5, this.pos.z), {
+                vel: new THREE.Vector3(0.05, 0.5, 0.05),
+                maxLife: 1.4,
+              });
+            }
+            const urgentFood = this.needs.hunger < 20 && colony.foodLevel > 0.02;
+            const urgentWater = this.needs.thirst < 20 && colony.waterLevel > 0.02;
+            if (this.needs.energy >= 92 || urgentFood || urgentWater || this.stateTimer > 12) {
+              this.chooseNextBehavior();
+            }
+            break;
+          }
+          case 'GO_WHEEL': {
+            // If someone else claimed wheel while we walked, gracefully pick another action
+            if (colony.wheelOccupantId !== null && colony.wheelOccupantId !== this.id) {
+              this.activityText = 'Wheel is busy — doing something else';
+              this.chooseNextBehavior();
+              break;
+            }
+            const res = this.followFloorPath(dtSim, 0.24);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              if (colony.wheelOccupantId === null) {
+                colony.wheelOccupantId = this.id;
+                this.state = 'RUNNING_WHEEL';
+                this.stateTimer = 0;
+                this.onFloor = false;
+                this.activityText = 'Sprinting on the wheel!';
+              } else {
+                this.chooseNextBehavior();
+              }
+            }
+            break;
+          }
+          case 'RUNNING_WHEEL': {
+            // Enforce strict single-occupancy
+            if (colony.wheelOccupantId !== this.id) {
+              this.onFloor = true;
+              this.pos.copy(SIM.WHEEL_ENTRY);
+              this.chooseNextBehavior();
+              break;
+            }
+            const targetX = SIM.WHEEL_POS.x;
+            const targetY = 0.16;
+            const targetZ = SIM.WHEEL_POS.z + 0.02;
+            this.pos.lerp(new THREE.Vector3(targetX, targetY, targetZ), Math.min(1, dtSim * 12));
+            this.yaw = lerpAngle(this.yaw, Math.PI * 0.5, Math.min(1, dtSim * 14)); // face +X
+            const runSpeed = this.getLifeStage() === 'Elder' ? 2.6 : 4.2;
+            this.gaitSpeed = runSpeed * 1.4;
+            this.wheelMeters += runSpeed * dtSim;
+            colony.totalWheelMeters += runSpeed * dtSim;
+            // Negative rotation.z moves bottom of wheel -X as hamster runs +X
+            if (worldRefs.wheelRotor) {
+              worldRefs.wheelRotor.rotation.z -= (runSpeed / SIM.WHEEL_RADIUS) * dtSim;
+            }
+            audio.playWheelTick(runSpeed / 3);
+            this.needs.fun = Math.min(100, this.needs.fun + dtSim * 22);
+            if (this.stateTimer > 7.5 || this.needs.energy < 22 || (this.needs.fun >= 98 && this.stateTimer > 3.2)) {
+              colony.wheelOccupantId = null;
+              this.pos.copy(SIM.WHEEL_ENTRY);
+              this.pos.y = beddingHeight(this.pos.x, this.pos.z);
+              this.onFloor = true;
+              this.chooseNextBehavior();
+            }
+            break;
+          }
+          case 'GO_RAMP': {
+            const res = this.followFloorPath(dtSim, 0.24);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              this.state = 'CLIMBING_RAMP';
+              this.stateTimer = 0;
+              this.onFloor = false;
+              this.subPhase = 0;
+              this.activityText = 'Climbing the wooden ramp';
+            }
+            break;
+          }
+          case 'CLIMBING_RAMP': {
+            this.subPhase += dtSim * 0.58;
+            const t = Math.min(1, this.subPhase);
+            this.pos.lerpVectors(SIM.RAMP_BOTTOM, SIM.RAMP_TOP, t);
+            this.yaw = lerpAngle(this.yaw, Math.PI, Math.min(1, dtSim * 12)); // face -Z
+            this.gaitSpeed = 1.6;
+            if (t >= 1) {
+              this.state = 'ON_LOFT';
+              this.stateTimer = 0;
+              this.subPhase = 0;
+              this.activityText = 'Exploring the upper loft';
+            }
+            break;
+          }
+          case 'ON_LOFT': {
+            const target = this.subPhase === 0 ? SIM.LOFT_CENTER : SIM.SLIDE_TOP;
+            const dx = target.x - this.pos.x;
+            const dz = target.z - this.pos.z;
+            const d = Math.hypot(dx, dz);
+            if (d < 0.14) {
+              if (this.subPhase === 0 && this.stateTimer < 2.2) {
+                this.gaitSpeed = 0;
+              } else if (this.subPhase === 0) {
+                this.subPhase = 1;
+                this.activityText = 'Walking over to the slide!';
+              } else {
+                this.state = 'SLIDING';
+                this.stateTimer = 0;
+                this.subPhase = 0;
+                colony.totalSlides++;
+                this.activityText = 'Wheee! Sliding down!';
+                audio.playSqueak(1.15);
+              }
+            } else {
+              const sp = 1.65;
+              const step = Math.min(d, sp * dtSim);
+              this.pos.x += (dx / d) * step;
+              this.pos.z += (dz / d) * step;
+              this.pos.y = SIM.RAMP_TOP.y;
+              this.gaitSpeed = sp;
+              this.yaw = lerpAngle(this.yaw, Math.atan2(dx, dz), Math.min(1, dtSim * 12));
+            }
+            break;
+          }
+          case 'SLIDING': {
+            this.subPhase += dtSim * 0.95; // smooth ~1.05s slide
+            const t = Math.min(1, this.subPhase);
+            // Smooth curve matching the 3D slide chute
+            const easeT = t * t * (3 - 2 * t) * 0.35 + t * 0.65;
+            const p0 = new THREE.Vector3(4.35, 1.60, -0.25);
+            const p1 = new THREE.Vector3(4.35, 1.35, 0.45);
+            const p2 = new THREE.Vector3(4.35, 0.58, 1.45);
+            const p3 = new THREE.Vector3(4.35, 0.14, 2.38);
+            const u = easeT;
+            const pos = cubicBezier(p0, p1, p2, p3, u);
+            this.pos.copy(pos);
+            this.yaw = lerpAngle(this.yaw, 0, Math.min(1, dtSim * 15)); // face +Z down slide
+            this.needs.fun = Math.min(100, this.needs.fun + dtSim * 28);
+            if (t >= 1) {
+              // Puff of bedding on landing!
+              for (let k = 0; k < 4; k++) {
+                spawnFxParticle('chip', new THREE.Vector3(4.35 + (Math.random() - 0.5) * 0.3, 0.15, 2.42), {
+                  vel: new THREE.Vector3((Math.random() - 0.5) * 1.1, 0.9 + Math.random() * 0.6, 0.5 + Math.random() * 0.5),
+                  gravity: 3.5,
+                  maxLife: 0.75,
+                });
+              }
+              this.pos.copy(SIM.SLIDE_EXIT);
+              this.pos.y = beddingHeight(this.pos.x, this.pos.z);
+              this.onFloor = true;
+              this.chooseNextBehavior();
+            }
+            break;
+          }
+          case 'GO_SOCIAL': {
+            const partner = colony.getById(this.socialPartnerId);
+            if (!partner || !partner.alive || !partner.onFloor) {
+              this.chooseNextBehavior();
+              break;
+            }
+            if (this.pos.distanceTo(partner.pos) < 0.85) {
+              this.state = 'SOCIALIZING';
+              this.stateTimer = 0;
+              this.activityText = `Playing & chatting with ${partner.name}`;
+              partner.socialPartnerId = this.id;
+              if (partner.state === 'IDLE' || partner.state === 'EXPLORE' || partner.state === 'GO_SOCIAL') {
+                partner.state = 'SOCIALIZING';
+                partner.stateTimer = 0;
+                partner.activityText = `Playing & chatting with ${this.name}`;
+              }
+              audio.playSqueak(1.0);
+              break;
+            }
+            const res = this.followFloorPath(dtSim, 0.25);
+            if (res === 'STUCK' || this.stateTimer > 8) this.chooseNextBehavior();
+            break;
+          }
+          case 'SOCIALIZING': {
+            const partner = colony.getById(this.socialPartnerId);
+            if (!partner || !partner.alive || this.stateTimer > 4.2) {
+              this.chooseNextBehavior();
+              break;
+            }
+            const ang = Math.atan2(partner.pos.x - this.pos.x, partner.pos.z - this.pos.z);
+            this.yaw = lerpAngle(this.yaw, ang, Math.min(1, dtSim * 10));
+            this.needs.social = Math.min(100, this.needs.social + dtSim * 24);
+            this.needs.fun = Math.min(100, this.needs.fun + dtSim * 10);
+
+            if (Math.random() < dtReal * 1.6) {
+              const mid = this.pos.clone().lerp(partner.pos, 0.5);
+              mid.y += 0.58;
+              spawnFxParticle('heart', mid, {
+                vel: new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.65, (Math.random() - 0.5) * 0.2),
+                maxLife: 1.1,
+              });
+            }
+            // Check breeding opportunity once during socialize
+            if (this.subPhase === 0 && this.stateTimer > 1.5) {
+              this.subPhase = 1;
+              colony.tryBreedPair(this, partner);
+            }
+            break;
+          }
+          case 'GROOMING': {
+            this.needs.energy = Math.min(100, this.needs.energy + dtSim * 2);
+            if (this.stateTimer >= 3.2) this.chooseNextBehavior();
+            break;
+          }
+          case 'GO_DIG': {
+            const res = this.followFloorPath(dtSim, 0.22);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              this.state = 'DIGGING';
+              this.stateTimer = 0;
+              this.activityText = 'Digging happily in wood shavings';
+            }
+            break;
+          }
+          case 'DIGGING': {
+            this.needs.fun = Math.min(100, this.needs.fun + dtSim * 16);
+            if (Math.random() < dtReal * 4.5) {
+              const backDir = new THREE.Vector3(-Math.sin(this.yaw), 0.7, -Math.cos(this.yaw));
+              spawnFxParticle('chip', new THREE.Vector3(this.pos.x, this.pos.y + 0.14, this.pos.z), {
+                vel: backDir.multiplyScalar(1.1).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.4, (Math.random() - 0.5) * 0.5)),
+                gravity: 3.6,
+                maxLife: 0.65,
+              });
+            }
+            if (this.stateTimer >= 3.4) this.chooseNextBehavior();
+            break;
+          }
+          case 'GO_TUNNEL': {
+            const res = this.followFloorPath(dtSim, 0.22);
+            if (res === 'STUCK') { this.chooseNextBehavior(); break; }
+            if (res === true) {
+              const exitPt = this.subPhase === 0 ? SIM.TUNNEL_ENTRY_B : SIM.TUNNEL_ENTRY_A;
+              this.beginPathTo(exitPt, 'IN_TUNNEL', 'Scampering through the wooden tunnel');
+            }
+            break;
+          }
+          case 'IN_TUNNEL': {
+            const res = this.followFloorPath(dtSim, 0.22);
+            this.needs.fun = Math.min(100, this.needs.fun + dtSim * 14);
+            if (res === true || res === 'STUCK' || this.stateTimer > 5) {
+              this.chooseNextBehavior();
+            }
+            break;
+          }
+          case 'GO_TREAT': {
+            if (worldRefs.treats.length === 0) { this.chooseNextBehavior(); break; }
+            const treat = worldRefs.treats[0];
+            const res = this.followFloorPath(dtSim, 0.28);
+            if (this.pos.distanceTo(treat.pos) < 0.42 || res === true) {
+              scene.remove(treat.mesh);
+              treat.mesh.geometry.dispose();
+              treat.mesh.material.dispose();
+              worldRefs.treats.shift();
+              this.needs.hunger = Math.min(100, this.needs.hunger + 26);
+              this.needs.fun = Math.min(100, this.needs.fun + 24);
+              this.cheekPouch = 1.0;
+              audio.playSqueak(1.22);
+              spawnFxParticle('heart', this.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), { maxLife: 1.0 });
+              this.state = 'GROOMING';
+              this.stateTimer = 0;
+              this.activityText = 'Munching delicious sunflower treat!';
+              break;
+            }
+            if (res === 'STUCK') this.chooseNextBehavior();
+            break;
+          }
+        }
+
+        // Visual Animation Update
+        this.animateRig(dtReal);
+      }
+
+      animateRig(dtReal) {
+        const r = this.rig;
+        r.root.position.copy(this.pos);
+        r.rig.rotation.y = this.yaw;
+
+        // Selection ring pulse
+        const isSel = colony.selectedId === this.id;
+        r.ringMat.opacity = isSel ? 0.85 + Math.sin(performance.now() * 0.006) * 0.15 : 0;
+
+        // Blink
+        this.blinkTimer -= dtReal;
+        let eyeScaleY = 1.0;
+        if (this.state === 'SLEEPING_HOUSE' || this.state === 'SLEEPING_FLOOR') {
+          eyeScaleY = 0.16;
+        } else if (this.blinkTimer < 0) {
+          eyeScaleY = 0.15;
+          if (this.blinkTimer < -0.11) this.blinkTimer = 2.4 + Math.random() * 4.5;
+        }
+        r.eyeL.scale.y = eyeScaleY;
+        r.eyeR.scale.y = eyeScaleY;
+
+        // Cheek pouches puff!
+        const pouchScale = 0.72 + this.cheekPouch * 0.62;
+        r.cheekL.scale.setScalar(pouchScale);
+        r.cheekR.scale.setScalar(pouchScale);
+
+        // Pose defaults
+        let bodyPitch = 0;
+        let bodyRoll = 0;
+        let bodyY = 0.25;
+        let headPitch = 0;
+
+        if (this.state === 'SLEEPING_HOUSE' || this.state === 'SLEEPING_FLOOR') {
+          const breath = Math.sin(performance.now() * 0.004 + this.animPhase) * 0.04;
+          r.bodyPivot.scale.set(1.08 + breath, 0.82 - breath * 0.5, 0.92);
+          bodyY = 0.19;
+          headPitch = 0.35;
+          r.pawFL.position.set(0.14, 0.03, 0.14);
+          r.pawFR.position.set(-0.14, 0.03, 0.14);
+          r.pawBL.position.set(0.15, 0.03, -0.14);
+          r.pawBR.position.set(-0.15, 0.03, -0.14);
+        } else if (this.state === 'DRINKING' || this.state === 'GROOMING') {
+          // Sit up on hind paws!
+          r.bodyPivot.scale.set(1, 1, 1);
+          bodyPitch = -0.52;
+          bodyY = 0.33;
+          headPitch = this.state === 'DRINKING' ? -0.18 : 0.2 + Math.sin(performance.now() * 0.018) * 0.14;
+          const pawScrub = Math.sin(performance.now() * 0.022) * 0.06;
+          r.pawFL.position.set(0.11, 0.31 + pawScrub, 0.27);
+          r.pawFR.position.set(-0.11, 0.31 - pawScrub, 0.27);
+          r.pawBL.position.set(0.16, 0.04, -0.12);
+          r.pawBR.position.set(-0.16, 0.04, -0.12);
+        } else if (this.state === 'SLIDING') {
+          r.bodyPivot.scale.set(1.02, 0.9, 1.05);
+          bodyPitch = 0.28;
+          bodyY = 0.22;
+          headPitch = -0.15;
+          r.pawFL.position.set(0.15, 0.12, 0.22);
+          r.pawFR.position.set(-0.15, 0.12, 0.22);
+          r.pawBL.position.set(0.16, 0.08, -0.22);
+          r.pawBR.position.set(-0.16, 0.08, -0.22);
+        } else if (this.state === 'EATING') {
+          r.bodyPivot.scale.set(1, 1, 1);
+          bodyPitch = 0.22 + Math.sin(performance.now() * 0.018) * 0.09;
+          bodyY = 0.25;
+          headPitch = 0.32 + Math.sin(performance.now() * 0.024) * 0.15;
+        } else if (this.gaitSpeed > 0.1) {
+          r.bodyPivot.scale.set(1, 1, 1);
+          this.animPhase += dtReal * (4.5 + this.gaitSpeed * 3.8);
+          const stride = Math.sin(this.animPhase);
+          const liftA = Math.max(0, Math.cos(this.animPhase)) * 0.055;
+          const liftB = Math.max(0, -Math.cos(this.animPhase)) * 0.055;
+          bodyY = 0.25 + Math.abs(stride) * 0.025;
+          bodyRoll = stride * 0.075;
+          bodyPitch = this.state === 'RUNNING_WHEEL' ? 0.16 : 0.04;
+          r.pawFL.position.set(0.14, 0.04 + liftA, 0.17 + stride * 0.09);
+          r.pawBR.position.set(-0.16, 0.04 + liftA, -0.17 + stride * 0.09);
+          r.pawFR.position.set(-0.14, 0.04 + liftB, 0.17 - stride * 0.09);
+          r.pawBL.position.set(0.16, 0.04 + liftB, -0.17 - stride * 0.09);
+        } else {
+          r.bodyPivot.scale.set(1, 1, 1);
+          const idleBob = Math.sin(performance.now() * 0.005 + this.animPhase) * 0.012;
+          bodyY = 0.25 + idleBob;
+          headPitch = Math.sin(performance.now() * 0.003 + this.animPhase) * 0.09;
+          r.pawFL.position.set(0.14, 0.04, 0.18);
+          r.pawFR.position.set(-0.14, 0.04, 0.18);
+          r.pawBL.position.set(0.16, 0.04, -0.18);
+          r.pawBR.position.set(-0.16, 0.04, -0.18);
+        }
+
+        r.bodyPivot.position.y = bodyY;
+        r.bodyPivot.rotation.set(bodyPitch, 0, bodyRoll);
+        r.headGroup.rotation.x = headPitch;
+        // Ear wiggle on socialize/alert
+        const earWig = this.state === 'SOCIALIZING' ? Math.sin(performance.now() * 0.02) * 0.18 : 0;
+        r.earL.rotation.z = -0.55 + earWig;
+        r.earR.rotation.z = 0.55 - earWig;
+      }
+
+      dispose() {
+        this.releaseLocks();
+        const idx = worldRefs.interactiveObjects.indexOf(this.rig.hitbox);
+        if (idx >= 0) worldRefs.interactiveObjects.splice(idx, 1);
+        scene.remove(this.rig.root);
+      }
+    }
+
+    function cubicBezier(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return new THREE.Vector3()
+        .addScaledVector(p0, u * u * u)
+        .addScaledVector(p1, 3 * u * u * t)
+        .addScaledVector(p2, 3 * u * t * t)
+        .addScaledVector(p3, t * t * t);
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
+    }
+
+    // =========================================================================
+    // 9. COLONY MANAGER (Lifecycle, Auto-Refill, Stability, Telemetry)
+    // =========================================================================
+    class ColonyManager {
+      constructor() {
+        this.hamsters = [];
+        this.nextId = 1;
+        this.simDays = 0.375; // Start at Day 1, 09:00 AM!
+        this.speed = 1;
+        this.paused = false;
+        this.selectedId = null;
+        this.wheelOccupantId = null;
+
+        this.foodLevel = 1.0; // 0..1
+        this.waterLevel = 1.0; // 0..1
+        this.foodEmptyTimer = 0;
+        this.waterEmptyTimer = 0;
+
+        this.births = 0;
+        this.deaths = 0;
+        this.maxGeneration = 1;
+        this.totalWheelMeters = 0;
+        this.totalSlides = 0;
+        this.refillCount = 0;
+        this.deadAges = [];
+        this.logs = [];
+        this.popHistory = [];
+        this.lastHistorySampleDay = -1;
+        this.usedNames = new Set();
+
+        this.spawnFounders();
+        this.addLog('Colony founded with 4 cozy hamsters', 'info');
+      }
+
+      pickName() {
+        const unused = NAME_POOL.filter((n) => !this.usedNames.has(n));
+        if (unused.length > 0) {
+          const pick = unused[Math.floor(Math.random() * unused.length)];
+          this.usedNames.add(pick);
+          return pick;
+        }
+        const base = NAME_POOL[Math.floor(Math.random() * NAME_POOL.length)];
+        const count = this.hamsters.length + this.births + 2;
+        return `${base} ${['II', 'III', 'IV', 'Jr', 'V'][count % 5]}`;
+      }
+
+      spawnFounders() {
+        const founders = [
+          { sex: 'F', coat: COAT_MORPHS[2], pers: PERSONALITIES[0], age: 6.8, pos: new THREE.Vector3(-1.4, 0, -0.3) },
+          { sex: 'M', coat: COAT_MORPHS[0], pers: PERSONALITIES[2], age: 8.4, pos: new THREE.Vector3(1.1, 0, 0.2) },
+          { sex: 'F', coat: COAT_MORPHS[4], pers: PERSONALITIES[1], age: 9.6, pos: new THREE.Vector3(-0.6, 0, 1.8) },
+          { sex: 'M', coat: COAT_MORPHS[5], pers: PERSONALITIES[4], age: 11.2, pos: new THREE.Vector3(1.5, 0, -1.2) },
+        ];
+        for (const f of founders) {
+          f.pos.y = beddingHeight(f.pos.x, f.pos.z);
+          const h = new HamsterAgent({
+            id: this.nextId++,
+            name: this.pickName(),
+            sex: f.sex,
+            generation: 1,
+            parentsLabel: 'Founder',
+            coat: f.coat,
+            personality: f.pers,
+            ageDays: f.age,
+            pos: f.pos,
+            breedCooldownDays: 0.4 + Math.random() * 1.0,
+          });
+          this.hamsters.push(h);
+        }
+      }
+
+      getById(id) {
+        return this.hamsters.find((h) => h.id === id) || null;
+      }
+
+      getTimeOfDay() {
+        return this.simDays - Math.floor(this.simDays); // 0..1 (0 = midnight, 0.5 = noon)
+      }
+
+      isNightOrDusk() {
+        const tod = this.getTimeOfDay();
+        return tod < 0.26 || tod > 0.76;
+      }
+
+      claimHouseSlot(id) {
+        const idx = id % SIM.HOUSE_SLOTS.length;
+        return idx;
+      }
+
+      findSocialPartner(seeker) {
+        let best = null;
+        let bestDist = 999;
+        for (const other of this.hamsters) {
+          if (other.id === seeker.id || !other.alive || !other.onFloor) continue;
+          if (other.state === 'SLEEPING_FLOOR' || other.state === 'SLEEPING_HOUSE') continue;
+          const d = seeker.pos.distanceTo(other.pos);
+          if (d < bestDist) {
+            bestDist = d;
+            best = other;
+          }
+        }
+        return best;
+      }
+
+      tryBreedPair(a, b) {
+        if (this.hamsters.length >= SIM.MAX_POP) return;
+        if (a.sex === b.sex) return;
+        if (a.getLifeStage() !== 'Adult' || b.getLifeStage() !== 'Adult') return;
+        if (a.breedCooldownDays > 0 || b.breedCooldownDays > 0) return;
+        if (a.pregnantTimer > 0 || b.pregnantTimer > 0) return;
+        if (a.needs.hunger < 45 || a.needs.thirst < 45 || b.needs.hunger < 45 || b.needs.thirst < 45) return;
+
+        // Logistic density throttling: brisk growth below soft cap, steady generational turnover near max pop
+        let prob = 0.72;
+        if (this.hamsters.length >= SIM.SOFT_CAP) prob = 0.26;
+        else if (this.hamsters.length <= 5) prob = 0.92;
+        if (Math.random() > prob) return;
+
+        const mother = a.sex === 'F' ? a : b;
+        const father = a.sex === 'M' ? a : b;
+        mother.pregnantTimer = 0.65; // ~0.65 sim-day cozy gestation
+        mother.pregnantWith = {
+          fatherName: father.name,
+          fatherCoat: father.coat,
+          gen: Math.max(mother.generation, father.generation) + 1,
+        };
+        mother.breedCooldownDays = 3.2;
+        father.breedCooldownDays = 2.8;
+      }
+
+      deliverLitter(mother) {
+        const meta = mother.pregnantWith;
+        mother.pregnantWith = null;
+        if (!meta || this.hamsters.length >= SIM.MAX_POP) return;
+
+        const roomLeft = SIM.MAX_POP - this.hamsters.length;
+        const desired = this.hamsters.length <= 4 ? 2 : (Math.random() < 0.35 ? 2 : 1);
+        const count = Math.min(roomLeft, desired);
+
+        for (let i = 0; i < count; i++) {
+          const females = this.hamsters.filter((h) => h.sex === 'F').length;
+          const males = this.hamsters.length - females;
+          let sex = Math.random() < 0.5 ? 'F' : 'M';
+          if (females === 0) sex = 'F';
+          else if (males === 0) sex = 'M';
+          else if (females < males && Math.random() < 0.72) sex = 'F';
+          else if (males < females && Math.random() < 0.72) sex = 'M';
+
+          // Coat inheritance + occasional spontaneous mutation!
+          let coat = Math.random() < 0.45 ? mother.coat : meta.fatherCoat;
+          if (Math.random() < 0.18) {
+            coat = COAT_MORPHS[Math.floor(Math.random() * COAT_MORPHS.length)];
+          }
+          const pers = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+          const spawnPos = SIM.HOUSE_DOOR.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, 0.25 + i * 0.2));
+          navGrid.clampAndResolve(spawnPos);
+          spawnPos.y = beddingHeight(spawnPos.x, spawnPos.z);
+
+          const pup = new HamsterAgent({
+            id: this.nextId++,
+            name: this.pickName(),
+            sex,
+            generation: meta.gen,
+            parentsLabel: `${mother.name} × ${meta.fatherName}`,
+            coat,
+            personality: pers,
+            ageDays: 0.1,
+            pos: spawnPos,
+            breedCooldownDays: 0,
+          });
+          this.hamsters.push(pup);
+          this.births++;
+          this.maxGeneration = Math.max(this.maxGeneration, meta.gen);
+          spawnFxParticle('heart', spawnPos.clone().add(new THREE.Vector3(0, 0.55, 0)), { maxLife: 1.4 });
+          this.addLog(`${pup.name} (Gen ${meta.gen}) was born to ${mother.name} & ${meta.fatherName}!`, 'birth');
+        }
+        audio.playSqueak(1.3);
+        showToast(`${count === 1 ? 'A new pup was' : `${count} pups were`} born in the habitat!`);
+      }
+
+      handleNaturalDeath(hamster) {
+        hamster.alive = false;
+        this.deaths++;
+        this.deadAges.push(hamster.ageDays);
+        spawnFxParticle('soul', hamster.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), {
+          vel: new THREE.Vector3(0, 1.0, 0),
+          maxLife: 2.2,
+        });
+        this.addLog(`${hamster.name} (Gen ${hamster.generation}) passed peacefully at ${hamster.ageDays.toFixed(1)}d`, 'death');
+
+        const wasSelected = this.selectedId === hamster.id;
+        hamster.dispose();
+        this.hamsters = this.hamsters.filter((h) => h.id !== hamster.id);
+
+        if (wasSelected) {
+          this.selectedId = this.hamsters.length > 0 ? this.hamsters[0].id : null;
+        }
+        this.ensureColonyViability();
+      }
+
+      ensureColonyViability() {
+        // Failsafe if colony falls dangerously low or loses breeding diversity
+        if (this.hamsters.length < SIM.MIN_POP) {
+          const females = this.hamsters.filter((h) => h.sex === 'F').length;
+          const males = this.hamsters.length - females;
+          const sex = females <= males ? 'F' : 'M';
+          const coat = COAT_MORPHS[Math.floor(Math.random() * COAT_MORPHS.length)];
+          const pers = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+          const pos = SIM.HOUSE_DOOR.clone().add(new THREE.Vector3(0, 0, 0.35));
+          pos.y = beddingHeight(pos.x, pos.z);
+          const rescue = new HamsterAgent({
+            id: this.nextId++,
+            name: this.pickName(),
+            sex,
+            generation: this.maxGeneration,
+            parentsLabel: 'Sanctuary Rescue',
+            coat,
+            personality: pers,
+            ageDays: 6.5,
+            pos,
+            breedCooldownDays: 0.3,
+          });
+          this.hamsters.push(rescue);
+          this.addLog(`${rescue.name} arrived as a sanctuary newcomer`, 'birth');
+        }
+      }
+
+      consumeFood(amount) {
+        this.foodLevel = Math.max(0, this.foodLevel - amount);
+      }
+
+      consumeWater(amount) {
+        this.waterLevel = Math.max(0, this.waterLevel - amount);
+      }
+
+      refillFood(byPlayer = false) {
+        this.foodLevel = 1.0;
+        this.foodEmptyTimer = 0;
+        this.refillCount++;
+        for (let i = 0; i < 18; i++) {
+          spawnFxParticle('seed', new THREE.Vector3(
+            SIM.BOWL_POS.x + (Math.random() - 0.5) * 0.45,
+            1.4 + Math.random() * 0.5,
+            SIM.BOWL_POS.z + (Math.random() - 0.5) * 0.45
+          ), {
+            vel: new THREE.Vector3((Math.random() - 0.5) * 0.3, -0.8, (Math.random() - 0.5) * 0.3),
+            gravity: 3.4,
+            maxLife: 0.55,
+            color: i % 3 === 0 ? 0x7fb069 : 0xebd29b,
+          });
+        }
+        audio.playRefill();
+        this.addLog(byPlayer ? 'You refilled the seed bowl' : 'Auto-caretaker refilled the empty food bowl', 'refill');
+        showToast(byPlayer ? 'Seed bowl topped up!' : 'Auto-caretaker refilled food bowl');
+      }
+
+      refillWater(byPlayer = false) {
+        this.waterLevel = 1.0;
+        this.waterEmptyTimer = 0;
+        this.refillCount++;
+        for (let i = 0; i < 8; i++) {
+          spawnFxParticle('water', new THREE.Vector3(
+            SIM.WATER_BOTTLE_POS.x + (Math.random() - 0.5) * 0.2,
+            1.2 + Math.random() * 0.8,
+            SIM.WATER_BOTTLE_POS.z + (Math.random() - 0.5) * 0.2
+          ), {
+            vel: new THREE.Vector3(0, 0.7, 0),
+            maxLife: 0.7,
+          });
+        }
+        audio.playRefill();
+        this.addLog(byPlayer ? 'You refilled the water bottle' : 'Auto-caretaker refilled the empty water bottle', 'refill');
+        showToast(byPlayer ? 'Water bottle refilled!' : 'Auto-caretaker refilled water bottle');
+      }
+
+      addLog(text, kind = 'info') {
+        const day = Math.floor(this.simDays) + 1;
+        const tod = this.getTimeOfDay();
+        const hh = Math.floor(tod * 24);
+        const mm = Math.floor((tod * 24 - hh) * 60);
+        const stamp = `D${day} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        this.logs.unshift({ stamp, text, kind });
+        if (this.logs.length > 45) this.logs.pop();
+        uiDirty.logs = true;
+      }
+
+      step(dtReal) {
+        if (this.paused) return;
+        const totalSimDt = dtReal * this.speed;
+        // Sub-step so x4 speed stays identical & collision-safe!
+        const steps = Math.max(1, Math.ceil(totalSimDt / 0.04));
+        const subSimDt = totalSimDt / steps;
+        const subRealDt = dtReal / steps;
+
+        for (let s = 0; s < steps; s++) {
+          this.simDays += subSimDt / SIM.SECONDS_PER_DAY;
+
+          // Visible depletion down to empty, hold briefly so player sees empty bowl/bottle, then caretaker refills
+          if (this.foodLevel <= 0.012) {
+            this.foodLevel = 0;
+            this.foodEmptyTimer += subSimDt;
+            if (this.foodEmptyTimer > 4.2) this.refillFood(false);
+          } else {
+            this.foodEmptyTimer = 0;
+          }
+
+          if (this.waterLevel <= 0.012) {
+            this.waterLevel = 0;
+            this.waterEmptyTimer += subSimDt;
+            if (this.waterEmptyTimer > 4.2) this.refillWater(false);
+          } else {
+            this.waterEmptyTimer = 0;
+          }
+
+          for (let i = this.hamsters.length - 1; i >= 0; i--) {
+            const h = this.hamsters[i];
+            if (h) h.update(subSimDt, subRealDt);
+          }
+          this.ensureColonyViability();
+        }
+
+        // Sample population graph every ~0.25 sim-days
+        if (this.simDays - this.lastHistorySampleDay >= 0.25) {
+          this.lastHistorySampleDay = this.simDays;
+          this.popHistory.push({ day: this.simDays, pop: this.hamsters.length, births: this.births, deaths: this.deaths });
+          if (this.popHistory.length > 60) this.popHistory.shift();
+          uiDirty.chart = true;
+        }
+      }
+    }
+
+    const uiDirty = { roster: true, logs: true, chart: true };
+
+    // Build scene & initialize colony
+    buildEnvironment();
+    const colony = new ColonyManager();
+
+    // =========================================================================
+    // 10. VISUAL SYNCHRONIZATION (Bowl Seeds, Water Column, Day/Night Sky, House Cutaway)
+    // =========================================================================
+    const skyColors = {
+      midnight: new THREE.Color(0x0e1322),
+      dawn: new THREE.Color(0xe8b294),
+      noon: new THREE.Color(0xe7e1d5),
+      dusk: new THREE.Color(0xc97e68),
+    };
+    const sunColorDay = new THREE.Color(0xfff1d6);
+    const sunColorWarm = new THREE.Color(0xff9c59);
+    const sunColorNight = new THREE.Color(0x4e6799);
+    const seedTmp = new THREE.Object3D();
+
+    function syncVisuals(dtReal) {
+      // 1. Food Bowl Visible Depletion
+      const f = colony.foodLevel;
+      if (worldRefs.seedMound) {
+        if (f <= 0.005) {
+          worldRefs.seedMound.visible = false;
+        } else {
+          worldRefs.seedMound.visible = true;
+          worldRefs.seedMound.scale.set(0.65 + 0.35 * f, 0.08 + 0.38 * f, 0.65 + 0.35 * f);
+          worldRefs.seedMound.position.y = 0.09 + f * 0.02;
+        }
+      }
+      if (worldRefs.seedInstances) {
+        const count = Math.round(f * worldRefs.seedMatrixData.length);
+        worldRefs.seedInstances.count = count;
+        const scaleY = 0.08 + 0.38 * f;
+        const scaleXZ = 0.65 + 0.35 * f;
+        for (let i = 0; i < count; i++) {
+          const d = worldRefs.seedMatrixData[i];
+          seedTmp.position.set(d.x * scaleXZ, 0.105 + d.dome * 0.52 * scaleY, d.z * scaleXZ);
+          seedTmp.rotation.set(d.rx, d.ry, 0);
+          seedTmp.scale.set(d.sx, d.sy, d.sz);
+          seedTmp.updateMatrix();
+          worldRefs.seedInstances.setMatrixAt(i, seedTmp.matrix);
+        }
+        worldRefs.seedInstances.instanceMatrix.needsUpdate = true;
+      }
+
+      // 2. Water Bottle Visible Depletion
+      const w = colony.waterLevel;
+      if (worldRefs.waterColumn && worldRefs.waterMeniscus) {
+        if (w <= 0.005) {
+          worldRefs.waterColumn.visible = false;
+          worldRefs.waterMeniscus.visible = false;
+        } else {
+          worldRefs.waterColumn.visible = true;
+          worldRefs.waterMeniscus.visible = true;
+          worldRefs.waterColumn.scale.y = Math.max(0.01, w);
+          worldRefs.waterMeniscus.position.y = 0.94 + w * 1.42;
+        }
+      }
+
+      // 3. Day / Night Lighting & Atmosphere
+      const tod = colony.getTimeOfDay(); // 0..1 (0 = 00:00, 0.25 = 06:00, 0.5 = 12:00, 0.75 = 18:00)
+      let bgCol = new THREE.Color();
+      let sunIntensity = 1.4;
+      let hemiIntensity = 0.85;
+      let lampFactor = 0;
+
+      if (tod < 0.20) {
+        // Night
+        bgCol.copy(skyColors.midnight);
+        sunIntensity = 0.25;
+        hemiIntensity = 0.34;
+        lampFactor = 1.0;
+      } else if (tod < 0.31) {
+        // Dawn
+        const k = (tod - 0.20) / 0.11;
+        bgCol.copy(skyColors.midnight).lerp(skyColors.dawn, Math.min(1, k * 1.4));
+        if (k > 0.55) bgCol.lerp(skyColors.noon, (k - 0.55) / 0.45);
+        sunIntensity = 0.25 + k * 1.25;
+        hemiIntensity = 0.34 + k * 0.56;
+        lampFactor = Math.max(0, 1 - k * 1.3);
+      } else if (tod < 0.71) {
+        // Day
+        bgCol.copy(skyColors.noon);
+        sunIntensity = 1.55;
+        hemiIntensity = 0.9;
+        lampFactor = 0;
+      } else if (tod < 0.83) {
+        // Dusk
+        const k = (tod - 0.71) / 0.12;
+        bgCol.copy(skyColors.noon).lerp(skyColors.dusk, Math.min(1, k * 1.5));
+        if (k > 0.55) bgCol.lerp(skyColors.midnight, (k - 0.55) / 0.45);
+        sunIntensity = 1.55 - k * 1.30;
+        hemiIntensity = 0.9 - k * 0.56;
+        lampFactor = Math.min(1, k * 1.4);
+      } else {
+        // Night
+        bgCol.copy(skyColors.midnight);
+        sunIntensity = 0.25;
+        hemiIntensity = 0.34;
+        lampFactor = 1.0;
+      }
+
+      scene.background.copy(bgCol);
+      scene.fog.color.copy(bgCol);
+
+      // Sun arc across sky
+      const sunAngle = (tod - 0.25) * Math.PI * 2;
+      sunLight.position.set(
+        Math.cos(sunAngle) * 14,
+        Math.max(3.5, Math.sin(sunAngle) * 14 + 3),
+        7.5
+      );
+      sunLight.intensity = sunIntensity;
+      if (lampFactor > 0.5) sunLight.color.copy(sunColorNight);
+      else if (tod > 0.68 || tod < 0.34) sunLight.color.copy(sunColorWarm);
+      else sunLight.color.copy(sunColorDay);
+
+      hemiLight.intensity = hemiIntensity;
+
+      // Cozy Desk Lamp & House Window Glow at night
+      deskLampLight.intensity = lampFactor * 29;
+      if (worldRefs.lampBulbMat) worldRefs.lampBulbMat.emissiveIntensity = 0.12 + lampFactor * 2.2;
+      const sleepersInside = colony.hamsters.some((h) => h.state === 'SLEEPING_HOUSE' || h.state === 'ENTER_HOUSE');
+      const houseWarmth = (lampFactor * 0.7 + (sleepersInside ? 0.5 : 0));
+      houseGlowLight.intensity = houseWarmth * 1.9;
+      if (worldRefs.houseWindowMat) worldRefs.houseWindowMat.emissiveIntensity = 0.1 + houseWarmth * 1.25;
+      starMat.opacity = Math.max(0, (lampFactor - 0.25) * 1.25);
+
+      // 4. Smart Cutaway House Roof when following an indoor hamster!
+      const sel = colony.getById(colony.selectedId);
+      const wantCutaway = sel && (sel.state === 'SLEEPING_HOUSE' || sel.state === 'ENTER_HOUSE' || sel.state === 'EXIT_HOUSE');
+      const targetOpacity = wantCutaway ? 0.24 : 1.0;
+      for (const m of worldRefs.houseMaterials) {
+        m.opacity += (targetOpacity - m.opacity) * Math.min(1, dtReal * 8);
+        m.depthWrite = m.opacity > 0.85;
+      }
+
+      // 5. Camera Follow Target Lerp (while allowing user orbit/zoom!)
+      if (sel && sel.alive) {
+        const desiredTarget = new THREE.Vector3(sel.pos.x, sel.pos.y + 0.35, sel.pos.z);
+        const delta = desiredTarget.clone().sub(controls.target).multiplyScalar(Math.min(1, dtReal * 5.5));
+        controls.target.add(delta);
+        camera.position.add(delta);
+        if (followZoomGoal > 0) {
+          const offset = camera.position.clone().sub(controls.target);
+          const curDist = offset.length();
+          if (curDist > followZoomGoal + 0.15) {
+            offset.setLength(curDist + (followZoomGoal - curDist) * Math.min(1, dtReal * 4.0));
+            camera.position.copy(controls.target).add(offset);
+          } else {
+            followZoomGoal = 0;
+          }
+        }
+      } else if (cameraPresetTransition) {
+        controls.target.lerp(cameraPresetTransition.target, Math.min(1, dtReal * 5));
+        camera.position.lerp(cameraPresetTransition.pos, Math.min(1, dtReal * 5));
+        if (camera.position.distanceTo(cameraPresetTransition.pos) < 0.08) {
+          cameraPresetTransition = null;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. INPUT, RAYCASTING, CAMERA PRESETS & UI BINDINGS
+    // =========================================================================
+    let cameraPresetTransition = null;
+    let followZoomGoal = 0;
+    const CAM_PRESETS = {
+      overview: { pos: new THREE.Vector3(8.8, 7.6, 11.4), target: new THREE.Vector3(0, 0.9, 0) },
+      wheel: { pos: new THREE.Vector3(1.6, 3.0, 2.8), target: new THREE.Vector3(0.4, 1.0, -2.0) },
+      loft: { pos: new THREE.Vector3(7.5, 4.4, 4.2), target: new THREE.Vector3(3.6, 0.9, 0.2) },
+      dining: { pos: new THREE.Vector3(-0.8, 3.8, 5.2), target: new THREE.Vector3(-3.6, 0.8, 1.1) },
+    };
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    const tooltip = document.getElementById('hover-tooltip');
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+      container.classList.add('dragging');
+      cameraPresetTransition = null;
+      followZoomGoal = 0;
+    });
+    renderer.domElement.addEventListener('wheel', () => {
+      followZoomGoal = 0;
+    }, { passive: true });
+
+    window.addEventListener('pointerup', (e) => {
+      container.classList.remove('dragging');
+      if (e.target !== renderer.domElement) return;
+      const moveDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (moveDist > 6) return;
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(worldRefs.interactiveObjects, false);
+
+      if (hits.length > 0) {
+        const first = hits[0].object;
+        const type = first.userData?.interactType;
+        if (type === 'hamster') {
+          selectHamster(first.userData.hamsterId);
+          return;
+        }
+        if (type === 'bowl') {
+          colony.refillFood(true);
+          return;
+        }
+        if (type === 'bottle') {
+          colony.refillWater(true);
+          return;
+        }
+        if (first.name === 'bedding' && colony.selectedId !== null) {
+          selectHamster(null);
+        }
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(worldRefs.interactiveObjects, false);
+      const hit = hits.find((h) => h.object.userData?.interactType);
+      if (hit) {
+        const u = hit.object.userData;
+        container.classList.add('hovering-interactive');
+        tooltip.style.display = 'block';
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top = `${e.clientY}px`;
+        if (u.interactType === 'hamster') {
+          const h = colony.getById(u.hamsterId);
+          tooltip.textContent = h ? `${h.name} (${h.getLifeStage()}) · Click to follow` : 'Hamster';
+        } else if (u.interactType === 'bowl') {
+          tooltip.textContent = `Food Bowl (${Math.round(colony.foodLevel * 100)}%) · Click to refill`;
+        } else if (u.interactType === 'bottle') {
+          tooltip.textContent = `Water Bottle (${Math.round(colony.waterLevel * 100)}%) · Click to refill`;
+        }
+      } else {
+        container.classList.remove('hovering-interactive');
+        tooltip.style.display = 'none';
+      }
+    });
+
+    function selectHamster(id) {
+      colony.selectedId = id;
+      if (id !== null) {
+        cameraPresetTransition = null;
+        followZoomGoal = 6.2;
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+      } else {
+        followZoomGoal = 0;
+      }
+      uiDirty.roster = true;
+      updateInspector();
+    }
+
+    function dropSunflowerTreat() {
+      if (worldRefs.treats.length >= 4) {
+        showToast('Several sunflower treats are already waiting!');
+        return;
+      }
+      const pt = navGrid.sampleFreeFloorPoint();
+      pt.y = beddingHeight(pt.x, pt.z) + 0.08;
+      const geo = new THREE.OctahedronGeometry(0.11, 0);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf5c542, emissive: 0x6b4500, emissiveIntensity: 0.25, roughness: 0.4, flatShading: true });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(pt);
+      mesh.scale.set(1.2, 0.7, 0.9);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      worldRefs.treats.push({ pos: pt, mesh });
+      audio.playRefill();
+      showToast('Dropped a golden sunflower treat!');
+    }
+
+    // =========================================================================
+    // 12. UI RENDERING & CONTROLS
+    // =========================================================================
+    const els = {
+      hud: document.getElementById('hud'),
+      liveDot: document.getElementById('live-dot'),
+      statusText: document.getElementById('status-text'),
+      dayIcon: document.getElementById('day-icon'),
+      clockText: document.getElementById('clock-text'),
+      phaseText: document.getElementById('phase-text'),
+      statAlive: document.getElementById('stat-alive'),
+      statGen: document.getElementById('stat-gen'),
+      statBirths: document.getElementById('stat-births'),
+      statDeaths: document.getElementById('stat-deaths'),
+      foodPct: document.getElementById('food-pct'),
+      foodBar: document.getElementById('food-bar'),
+      waterPct: document.getElementById('water-pct'),
+      waterBar: document.getElementById('water-bar'),
+      btnFood: document.getElementById('btn-refill-food'),
+      btnWater: document.getElementById('btn-refill-water'),
+      inspector: document.getElementById('inspector'),
+      inspSwatch: document.getElementById('insp-swatch'),
+      inspName: document.getElementById('insp-name'),
+      inspMeta: document.getElementById('insp-meta'),
+      inspAge: document.getElementById('insp-age'),
+      inspTrait: document.getElementById('insp-trait'),
+      inspLineage: document.getElementById('insp-lineage'),
+      inspActivity: document.getElementById('insp-activity'),
+      inspWheelDist: document.getElementById('insp-wheel-dist'),
+      paneRoster: document.getElementById('pane-roster'),
+      paneLog: document.getElementById('pane-log'),
+      popChart: document.getElementById('pop-chart'),
+      kpiWheel: document.getElementById('kpi-wheel'),
+      kpiSlides: document.getElementById('kpi-slides'),
+      kpiRefills: document.getElementById('kpi-refills'),
+      kpiLifespan: document.getElementById('kpi-lifespan'),
+      toastStack: document.getElementById('toast-stack'),
+      btnShowHud: document.getElementById('btn-show-hud'),
+    };
+
+    function showToast(msg) {
+      const div = document.createElement('div');
+      div.className = 'toast-msg';
+      div.textContent = msg;
+      els.toastStack.appendChild(div);
+      while (els.toastStack.children.length > 3) {
+        els.toastStack.removeChild(els.toastStack.firstChild);
+      }
+      setTimeout(() => {
+        if (div.parentNode) div.parentNode.removeChild(div);
+      }, 2800);
+    }
+
+    function needBarColor(val) {
+      if (val < 25) return 'var(--crit)';
+      if (val < 50) return 'var(--warn)';
+      return 'var(--good)';
+    }
+
+    function updateInspector() {
+      const h = colony.getById(colony.selectedId);
+      if (!h) {
+        els.inspector.classList.add('hidden');
+        return;
+      }
+      els.inspector.classList.remove('hidden');
+      const hex = '#' + h.coat.body.toString(16).padStart(6, '0');
+      els.inspSwatch.style.background = hex;
+      els.inspName.textContent = h.name;
+      els.inspMeta.textContent = `${h.getLifeStage()} · ${h.sex === 'F' ? 'Female' : 'Male'} · Gen ${h.generation}`;
+      els.inspAge.textContent = `Age ${h.ageDays.toFixed(1)}d`;
+      els.inspTrait.textContent = h.personality.label;
+      els.inspLineage.textContent = h.pregnantTimer > 0 ? 'Expecting pups' : h.parentsLabel;
+      els.inspActivity.textContent = h.activityText;
+      els.inspWheelDist.textContent = `Wheel run: ${h.wheelMeters.toFixed(1)} m`;
+
+      for (const k of ['hunger', 'thirst', 'energy', 'social', 'fun']) {
+        const val = Math.round(h.needs[k]);
+        const bar = document.getElementById(`need-${k}-bar`);
+        const txt = document.getElementById(`need-${k}-val`);
+        bar.style.width = `${val}%`;
+        bar.style.backgroundColor = k === 'thirst' && val >= 50 ? 'var(--water)' : needBarColor(val);
+        txt.textContent = `${val}%`;
+      }
+    }
+
+    function updateHud() {
+      const dayNum = Math.floor(colony.simDays) + 1;
+      const tod = colony.getTimeOfDay();
+      const hh = Math.floor(tod * 24);
+      const mm = Math.floor((tod * 24 - hh) * 60);
+      els.clockText.textContent = `Day ${dayNum} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+
+      let phase = 'Night Lamp';
+      let isDayIcon = false;
+      if (tod >= 0.21 && tod < 0.33) { phase = 'Dawn Glow'; isDayIcon = true; }
+      else if (tod >= 0.33 && tod < 0.70) { phase = 'Sunny Day'; isDayIcon = true; }
+      else if (tod >= 0.70 && tod < 0.83) { phase = 'Golden Dusk'; isDayIcon = false; }
+      els.phaseText.textContent = phase;
+      els.dayIcon.innerHTML = isDayIcon
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      els.statAlive.textContent = colony.hamsters.length;
+      els.statGen.textContent = colony.maxGeneration;
+      els.statBirths.textContent = colony.births;
+      els.statDeaths.textContent = colony.deaths;
+
+      const fp = Math.round(colony.foodLevel * 100);
+      const wp = Math.round(colony.waterLevel * 100);
+      els.foodPct.textContent = `${fp}%`;
+      els.foodBar.style.width = `${fp}%`;
+      els.btnFood.classList.toggle('low', fp <= 15);
+      els.waterPct.textContent = `${wp}%`;
+      els.waterBar.style.width = `${wp}%`;
+      els.btnWater.classList.toggle('low', wp <= 15);
+
+      updateInspector();
+
+      if (uiDirty.roster) {
+        uiDirty.roster = false;
+        els.paneRoster.innerHTML = colony.hamsters
+          .map((h) => {
+            const hex = '#' + h.coat.body.toString(16).padStart(6, '0');
+            const sel = h.id === colony.selectedId ? ' selected' : '';
+            return `<button class="roster-item${sel}" data-pick="${h.id}">
+              <div class="roster-left">
+                <span class="roster-dot" style="background:${hex}"></span>
+                <div style="min-width:0">
+                  <div class="roster-name">${h.name} <span style="color:var(--text-muted);font-weight:400;font-size:11px;">${h.sex === 'F' ? '♀' : '♂'} G${h.generation}</span></div>
+                  <div class="roster-sub">${h.activityText}</div>
+                </div>
+              </div>
+              <div class="roster-age">${h.ageDays.toFixed(1)}d</div>
+            </button>`;
+          })
+          .join('');
+      }
+
+      if (uiDirty.logs) {
+        uiDirty.logs = false;
+        els.paneLog.innerHTML = colony.logs
+          .map((l) => `<div class="log-entry ${l.kind}"><span class="log-time">${l.stamp}</span>${l.text}</div>`)
+          .join('');
+      }
+
+      if (uiDirty.chart) {
+        uiDirty.chart = false;
+        renderPopChart();
+      }
+
+      els.kpiWheel.textContent = `${colony.totalWheelMeters.toFixed(1)} m`;
+      els.kpiSlides.textContent = colony.totalSlides;
+      els.kpiRefills.textContent = colony.refillCount;
+      if (colony.deadAges.length > 0) {
+        const avg = colony.deadAges.reduce((a, b) => a + b, 0) / colony.deadAges.length;
+        els.kpiLifespan.textContent = `${avg.toFixed(1)}d`;
+      }
+    }
+
+    function renderPopChart() {
+      const pts = colony.popHistory;
+      if (pts.length < 2) {
+        els.popChart.innerHTML = '<text x="134" y="52" text-anchor="middle" fill="#8f8474" font-size="11">Collecting colony data...</text>';
+        return;
+      }
+      const w = 268;
+      const h = 96;
+      const pad = 8;
+      const maxPop = Math.max(SIM.MAX_POP, ...pts.map((p) => p.pop));
+      const coords = pts.map((p, idx) => {
+        const x = pad + (idx / (pts.length - 1)) * (w - pad * 2);
+        const y = h - pad - (p.pop / maxPop) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaCoords = `${pad},${h - pad} ${coords.join(' ')} ${w - pad},${h - pad}`;
+      const capY = h - pad - (SIM.SOFT_CAP / maxPop) * (h - pad * 2);
+      els.popChart.innerHTML = `
+        <line x1="${pad}" y1="${capY.toFixed(1)}" x2="${w - pad}" y2="${capY.toFixed(1)}" stroke="rgba(255,240,220,0.14)" stroke-dasharray="3 3"/>
+        <polygon points="${areaCoords}" fill="rgba(240,168,75,0.16)"/>
+        <polyline points="${coords.join(' ')}" fill="none" stroke="#f0a84b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      `;
+    }
+
+    // Wire UI Events
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+    function togglePause() {
+      colony.paused = !colony.paused;
+      document.getElementById('icon-pause').style.display = colony.paused ? 'none' : 'block';
+      document.getElementById('icon-play').style.display = colony.paused ? 'block' : 'none';
+      document.getElementById('btn-pause').classList.toggle('active', colony.paused);
+      els.liveDot.classList.toggle('paused', colony.paused);
+      els.statusText.textContent = colony.paused ? 'Paused' : 'Autonomous Colony';
+    }
+
+    document.querySelectorAll('[data-speed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sp = parseFloat(btn.dataset.speed);
+        colony.speed = sp;
+        if (colony.paused) togglePause();
+        document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('btn-refill-food').addEventListener('click', () => colony.refillFood(true));
+    document.getElementById('btn-refill-water').addEventListener('click', () => colony.refillWater(true));
+    document.getElementById('btn-treat').addEventListener('click', dropSunflowerTreat);
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      const on = audio.toggle();
+      document.getElementById('btn-sound').classList.toggle('active', on);
+      document.getElementById('icon-sound-on').style.display = on ? 'block' : 'none';
+      document.getElementById('icon-sound-off').style.display = on ? 'none' : 'block';
+    });
+
+    document.getElementById('btn-drawer').addEventListener('click', () => {
+      const drawer = document.getElementById('colony-drawer');
+      const hidden = drawer.classList.toggle('hidden');
+      document.getElementById('btn-drawer').classList.toggle('active', !hidden);
+    });
+
+    function toggleHud() {
+      const hidden = els.hud.classList.toggle('hud-hidden');
+      els.btnShowHud.classList.toggle('visible', hidden);
+    }
+    document.getElementById('btn-hide-hud').addEventListener('click', toggleHud);
+    els.btnShowHud.addEventListener('click', toggleHud);
+
+    document.querySelectorAll('[data-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        document.getElementById(`pane-${tab.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    els.paneRoster.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick]');
+      if (!btn) return;
+      selectHamster(Number(btn.dataset.pick));
+    });
+
+    document.getElementById('btn-unfollow').addEventListener('click', () => selectHamster(null));
+    document.getElementById('btn-prev-ham').addEventListener('click', () => cycleSelected(-1));
+    document.getElementById('btn-next-ham').addEventListener('click', () => cycleSelected(1));
+
+    function cycleSelected(dir) {
+      if (colony.hamsters.length === 0) return;
+      const idx = colony.hamsters.findIndex((h) => h.id === colony.selectedId);
+      const next = idx === -1 ? 0 : (idx + dir + colony.hamsters.length) % colony.hamsters.length;
+      selectHamster(colony.hamsters[next].id);
+    }
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.cam;
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (key === 'follow') {
+          cycleSelected(1);
+          return;
+        }
+        selectHamster(null);
+        const p = CAM_PRESETS[key];
+        if (p) {
+          cameraPresetTransition = { pos: p.pos.clone(), target: p.target.clone() };
+        }
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+      else if (e.key === 'Escape') selectHamster(null);
+      else if (e.key === 'h' || e.key === 'H') toggleHud();
+      else if (e.key === '1') document.querySelector('[data-speed="0.5"]').click();
+      else if (e.key === '2') document.querySelector('[data-speed="1"]').click();
+      else if (e.key === '3') document.querySelector('[data-speed="2"]').click();
+      else if (e.key === '4') document.querySelector('[data-speed="4"]').click();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 13. MAIN LOOP & TELEMETRY HOOK
+    // =========================================================================
+    window.__HAMSTER_SIM__ = () => ({
+      simDays: colony.simDays,
+      speed: colony.speed,
+      paused: colony.paused,
+      alive: colony.hamsters.length,
+      births: colony.births,
+      deaths: colony.deaths,
+      maxGeneration: colony.maxGeneration,
+      foodLevel: colony.foodLevel,
+      waterLevel: colony.waterLevel,
+      wheelOccupantId: colony.wheelOccupantId,
+      totalWheelMeters: colony.totalWheelMeters,
+      totalSlides: colony.totalSlides,
+      refillCount: colony.refillCount,
+      selectedId: colony.selectedId,
+      hamsters: colony.hamsters.map((h) => ({
+        id: h.id,
+        name: h.name,
+        sex: h.sex,
+        gen: h.generation,
+        age: Number(h.ageDays.toFixed(2)),
+        stage: h.getLifeStage(),
+        state: h.state,
+        pos: [Number(h.pos.x.toFixed(2)), Number(h.pos.y.toFixed(2)), Number(h.pos.z.toFixed(2))],
+        needs: Object.fromEntries(Object.entries(h.needs).map(([k, v]) => [k, Math.round(v)])),
+      })),
+    });
+
+    let lastTime = performance.now();
+    let hudAccum = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dtReal = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      colony.step(dtReal);
+      updateParticles(colony.paused ? 0 : dtReal * Math.min(colony.speed, 2));
+      syncVisuals(dtReal);
+      controls.update();
+      renderer.render(scene, camera);
+
+      hudAccum += dtReal;
+      if (hudAccum >= 0.2) {
+        hudAccum = 0;
+        uiDirty.roster = true;
+        updateHud();
+      }
+    }
+
+    updateHud();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
